@@ -6,8 +6,8 @@ plugins {
 android {
     namespace = "com.luizfb.myapplication"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 0
+        version = release(36) {
+            minorApiLevel = 1
         }
     }
 

@@ -60,7 +60,7 @@ import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
 
 /** Abas da barra inferior. Para uma nova aba, adicione uma entrada e trate-a em [MurusApp]. */
-enum class TopLevelDestination(@StringRes val label: Int, @DrawableRes val icon: Int?) {
+enum class TopLevelDestination(@param:StringRes val label: Int, @param:DrawableRes val icon: Int?) {
     CONNECTION(R.string.nav_connection, MurusIcons.NavConnection),
     SETTINGS(R.string.nav_settings, MurusIcons.NavSettings),
 }
