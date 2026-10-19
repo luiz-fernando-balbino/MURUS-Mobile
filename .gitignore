@@ -1,15 +1,53 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# ===== Gradle =====
+.gradle/
+/build/
+**/build/
+gradle-app.setting
+!gradle-wrapper.jar
+.gradletasknamecache
+
+# ===== Local configuration =====
+# Contém o caminho do Android SDK e pode conter chaves/segredos locais
 local.properties
+
+# ===== Android Studio / IntelliJ =====
+.idea/
+*.iml
+*.ipr
+*.iws
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# ===== Keystores e assinatura =====
+# Nunca versionar chaves de assinatura de release
+*.jks
+*.keystore
+key.properties
+
+# ===== Kotlin / KSP / KAPT =====
+.kotlin/
+kapt/
+ksp/
+
+# ===== Logs e arquivos temporários =====
+*.log
+*.hprof
+.DS_Store
+Thumbs.db
+
+# ===== Testes =====
+/app/release/
+/app/debug/
+test-results/
+reports/
+
+# ===== Configurações locais específicas do MURUS =====
+# Caso no futuro algum arquivo local guarde o IP/porta do servidor
+# Tailscale ou outras credenciais de ambiente fora do DataStore do app,
+# adicione o padrão correspondente aqui (ex.: local.server.properties).
