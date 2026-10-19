@@ -2,15 +2,23 @@ package com.luizfb.myapplication.network
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** Resultado de uma tentativa de comunicação com o servidor MURUS. */
-sealed class ConnectionResult {
-    data class Success(val message: String) : ConnectionResult()
-    data class Failure(val message: String) : ConnectionResult()
+/**
+ * Resultado de uma tentativa de comunicação com o servidor MURUS.
+ *
+ * Não carrega texto: a UI traduz cada caso para o idioma atual.
+ */
+sealed interface ConnectionResult {
+    data class Success(val httpCode: Int) : ConnectionResult
+    data object EmptyAddress : ConnectionResult
+    data object InvalidAddress : ConnectionResult
+    data class HttpError(val httpCode: Int) : ConnectionResult
+    data object Unreachable : ConnectionResult
 }
 
 /**
@@ -27,10 +35,19 @@ sealed class ConnectionResult {
  */
 object MurusApiClient {
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(8, TimeUnit.SECONDS)
-        .build()
+    private val client: OkHttpClient by lazy {
+        HttpClients.base.newBuilder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /** Remove espaços e barras finais; retorna `null` se não for uma URL http(s) válida. */
+    fun normalize(baseUrl: String): String? {
+        val trimmed = baseUrl.trim().trimEnd('/')
+        val url = trimmed.toHttpUrlOrNull() ?: return null
+        return if (url.scheme == "http" || url.scheme == "https") trimmed else null
+    }
 
     /**
      * Testa a conexão com o servidor chamando GET {baseUrl}/media/list.
@@ -38,34 +55,24 @@ object MurusApiClient {
      * @param baseUrl endereço completo do servidor, ex.: "http://100.64.10.5:3000"
      */
     suspend fun testConnection(baseUrl: String): ConnectionResult = withContext(Dispatchers.IO) {
-        val normalizedUrl = baseUrl.trim().trimEnd('/')
-        if (normalizedUrl.isEmpty()) {
-            return@withContext ConnectionResult.Failure("Informe o endereço do servidor.")
-        }
+        if (baseUrl.isBlank()) return@withContext ConnectionResult.EmptyAddress
+        val normalizedUrl = normalize(baseUrl) ?: return@withContext ConnectionResult.InvalidAddress
 
-        val request = try {
-            Request.Builder()
-                .url("$normalizedUrl/media/list")
-                .get()
-                .build()
-        } catch (e: IllegalArgumentException) {
-            return@withContext ConnectionResult.Failure("Endereço inválido: ${e.message}")
-        }
+        val request = Request.Builder()
+            .url("$normalizedUrl/media/list")
+            .get()
+            .build()
 
         try {
             client.newCall(request).execute().use { response ->
                 if (response.isSuccessful) {
-                    ConnectionResult.Success("Conectado ao MURUS (HTTP ${response.code}).")
+                    ConnectionResult.Success(response.code)
                 } else {
-                    ConnectionResult.Failure("Servidor respondeu com erro HTTP ${response.code}.")
+                    ConnectionResult.HttpError(response.code)
                 }
             }
-        } catch (e: IOException) {
-            ConnectionResult.Failure(
-                "Não foi possível alcançar o servidor. Verifique se o Tailscale " +
-                    "está ativo neste dispositivo e no servidor, e se o endereço " +
-                    "está correto. (${e.javaClass.simpleName})"
-            )
+        } catch (_: IOException) {
+            ConnectionResult.Unreachable
         }
     }
 }

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Barra inferior -->
+    <string name="nav_connection">Conexión</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Encabezado de red -->
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">Datos móviles</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_other">Otra red</string>
+    <string name="network_none">Sin conexión</string>
+    <string name="network_wifi_name_hidden">Red Wi-Fi</string>
+    <string name="network_show_name">Mostrar nombre de la red</string>
+    <string name="permission_location_rationale">Android solo comparte el nombre del Wi-Fi con apps que tienen permiso de ubicación. MURUS no usa ni guarda tu ubicación.</string>
+    <string name="network_location_off_hint">Activa la ubicación del dispositivo para ver el nombre del Wi-Fi.</string>
+    <string name="network_cellular_warning">Estás usando datos móviles. La prueba puede consumir bastante de tu plan.</string>
+    <string name="network_no_internet_hint">Conectado, pero esta red parece no tener acceso a internet.</string>
+
+    <!-- Etapas de la prueba -->
+    <string name="phase_idle">Listo para probar</string>
+    <string name="phase_connecting">Buscando el servidor más cercano…</string>
+    <string name="phase_latency">Midiendo el tiempo de respuesta…</string>
+    <string name="phase_download">Midiendo descarga…</string>
+    <string name="phase_upload">Midiendo subida…</string>
+    <string name="phase_done">Prueba completada</string>
+
+    <!-- Velocímetro y métricas -->
+    <string name="gauge_a11y">Velocímetro: %1$s %2$s</string>
+    <string name="metric_ping">Ping</string>
+    <string name="metric_jitter">Jitter</string>
+    <string name="metric_loss">Pérdida</string>
+    <string name="metric_download">Descarga</string>
+    <string name="metric_upload">Subida</string>
+
+    <!-- Acciones -->
+    <string name="action_test">Probar</string>
+    <string name="action_test_again">Probar de nuevo</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_dismiss">Cerrar</string>
+
+    <!-- Errores -->
+    <string name="error_no_connection_title">Estás sin conexión</string>
+    <string name="error_no_connection_message">Conéctate a una red Wi-Fi (o a los datos móviles) e inténtalo de nuevo.</string>
+    <string name="error_no_internet_title">Sin acceso a internet</string>
+    <string name="error_no_internet_message">El dispositivo está conectado a la red, pero no pudo llegar a internet. Comprueba si otras apps funcionan o reinicia el router.</string>
+    <string name="error_timeout_title">La conexión tarda demasiado en responder</string>
+    <string name="error_timeout_message">El servidor de prueba tardó demasiado en responder. Acércate al router o inténtalo de nuevo en unos momentos.</string>
+    <string name="error_server_unreachable_title">No se pudo llegar al servidor de prueba</string>
+    <string name="error_server_unreachable_message">La conexión segura con el servidor de prueba falló. Las redes con página de inicio de sesión (hoteles, aeropuertos) o los firewalls pueden bloquear la prueba.</string>
+    <string name="error_server_error_title">El servidor de prueba no está disponible</string>
+    <string name="error_server_error_message">El servidor tiene problemas en este momento. No es un problema de tu conexión: inténtalo más tarde.</string>
+    <string name="error_network_changed_title">La red cambió durante la prueba</string>
+    <string name="error_network_changed_message">El dispositivo cambió de red durante la medición, así que el resultado no sería confiable. Repite la prueba.</string>
+    <string name="error_unknown_title">Algo salió mal</string>
+    <string name="error_unknown_message">Un error inesperado interrumpió la prueba. Inténtalo de nuevo.</string>
+
+    <!-- Informe -->
+    <string name="report_title">Informe de la conexión</string>
+    <string name="quality_excellent_title">Conexión excelente</string>
+    <string name="quality_excellent_desc">Tu internet es rápido y estable. Puede con todo a la vez: videos en 4K, videollamadas, juegos y descargas grandes.</string>
+    <string name="quality_good_title">Buena conexión</string>
+    <string name="quality_good_desc">Tu internet funciona bien para el día a día. Solo las tareas muy exigentes pueden ir algo más lentas.</string>
+    <string name="quality_fair_title">Conexión regular</string>
+    <string name="quality_fair_desc">Sirve para lo básico, pero puedes notar lentitud, videos con menor calidad o cortes cuando varios dispositivos están conectados.</string>
+    <string name="quality_poor_title">Conexión débil</string>
+    <string name="quality_poor_desc">Tu internet tiene dificultades. Las páginas pueden tardar en cargar y los videos o llamadas pueden congelarse. Mira los consejos de abajo.</string>
+    <string name="report_speed_summary">Descarga %1$s %3$s · Subida %2$s %3$s</string>
+    <plurals name="report_streams_4k">
+        <item quantity="one">Alcanza para %d video en 4K al mismo tiempo.</item>
+        <item quantity="many">Alcanza para %d videos en 4K al mismo tiempo.</item>
+        <item quantity="other">Alcanza para %d videos en 4K al mismo tiempo.</item>
+    </plurals>
+    <plurals name="report_streams_hd">
+        <item quantity="one">Alcanza para %d video en HD al mismo tiempo (no es suficiente para 4K).</item>
+        <item quantity="many">Alcanza para %d videos en HD al mismo tiempo (no es suficiente para 4K).</item>
+        <item quantity="other">Alcanza para %d videos en HD al mismo tiempo (no es suficiente para 4K).</item>
+    </plurals>
+    <string name="report_streams_none">Por ahora, la velocidad no alcanza para video en HD sin cortes.</string>
+    <string name="report_download_time">Descargar un archivo de 1 GB (como una película) tarda unos %1$s.</string>
+    <plurals name="duration_seconds">
+        <item quantity="one">%d segundo</item>
+        <item quantity="many">%d segundos</item>
+        <item quantity="other">%d segundos</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minutos</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="one">%d hora</item>
+        <item quantity="many">%d horas</item>
+        <item quantity="other">%d horas</item>
+    </plurals>
+
+    <string name="report_activities_title">Qué puedes hacer</string>
+    <string name="activity_browsing">Navegar y redes sociales</string>
+    <string name="activity_video_streaming">Películas y series (streaming)</string>
+    <string name="activity_video_calls">Videollamadas</string>
+    <string name="activity_online_gaming">Juegos en línea</string>
+    <string name="activity_large_downloads">Descargas grandes</string>
+    <string name="activity_uploads_backup">Enviar archivos y copias de seguridad</string>
+    <string name="suitability_great">Excelente</string>
+    <string name="suitability_good">Bueno</string>
+    <string name="suitability_limited">Limitado</string>
+    <string name="suitability_not_recommended">No recomendado</string>
+
+    <string name="report_insights_title">Observaciones y consejos</string>
+    <string name="insight_high_latency_title">Respuesta lenta</string>
+    <string name="insight_high_latency_desc">Tu conexión tarda en responder. Los juegos y las llamadas pueden ir con retraso. Usa el Wi-Fi de 5 GHz, acércate al router o usa cable.</string>
+    <string name="insight_high_jitter_title">Conexión inestable</string>
+    <string name="insight_high_jitter_desc">El tiempo de respuesta varía mucho, lo que entrecorta las llamadas. Muchos dispositivos usando la red o interferencias de paredes y electrodomésticos son causas habituales.</string>
+    <string name="insight_packet_loss_title">Datos que se pierden</string>
+    <string name="insight_packet_loss_desc">Parte de los datos se perdió en el camino, lo que causa cortes y congelamientos. Reinicia el router; si continúa, contacta a tu proveedor de internet.</string>
+    <string name="insight_slow_download_title">Descarga baja</string>
+    <string name="insight_slow_download_desc">Los videos y las descargas pueden ir lentos. Revisa si otros dispositivos están descargando algo, prueba cerca del router o verifica si tu plan ofrece más velocidad.</string>
+    <string name="insight_slow_upload_title">Subida baja</string>
+    <string name="insight_slow_upload_desc">Enviar fotos, videos y copias de seguridad tardará más, y tu imagen en las videollamadas puede verse peor.</string>
+    <string name="insight_all_good_title">¡Todo bien!</string>
+    <string name="insight_all_good_desc">No se encontraron problemas. Tu conexión es rápida y estable.</string>
+
+    <string name="report_glossary_title">Entendiendo los números</string>
+    <string name="glossary_download">La velocidad con la que recibes: videos, sitios web, archivos. Cuanto más alta, mejor.</string>
+    <string name="glossary_upload">La velocidad con la que envías: fotos, copias de seguridad, tu imagen en las llamadas. Cuanto más alta, mejor.</string>
+    <string name="glossary_ping">Cuánto tarda internet en responder, en milisegundos. Cuanto más bajo, mejor: importante para juegos y llamadas.</string>
+    <string name="glossary_jitter">Cuánto varía el tiempo de respuesta. Cuanto más bajo, más estable la conexión.</string>
+    <string name="glossary_loss">Cuántos datos se perdieron en el camino. Lo ideal es 0%.</string>
+    <string name="report_measured_at">Medido el %1$s</string>
+    <string name="report_server">Servidor de prueba: %1$s</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_language_title">Idioma</string>
+    <string name="settings_language_desc">Elige el idioma de la app.</string>
+    <string name="language_system">Predeterminado del sistema</string>
+    <string name="settings_unit_title">Unidad de velocidad</string>
+    <string name="settings_unit_desc">Mbps es la unidad que usan los proveedores. MB/s y kB/s muestran la velocidad de transferencia de archivos.</string>
+    <string name="settings_scale_title">Escala del velocímetro</string>
+    <string name="settings_scale_desc">Valor máximo del velocímetro. Elige el más cercano a tu plan de internet.</string>
+    <string name="scale_option">%1$d Mbps</string>
+    <string name="settings_server_title">Servidor MURUS</string>
+    <string name="settings_server_desc">Conéctate a tu servidor doméstico a través de la red Tailscale.</string>
+    <string name="server_address_label">Dirección del servidor</string>
+    <string name="server_address_hint">Usa la IP de Tailscale del servidor (p. ej., 100.64.x.x) y el puerto de la API NestJS.</string>
+    <string name="server_test">Probar conexión</string>
+    <string name="server_success">Conectado a MURUS (HTTP %1$d).</string>
+    <string name="server_error_empty">Introduce la dirección del servidor.</string>
+    <string name="server_error_invalid">Dirección no válida. Usa el formato http://100.64.10.5:3000</string>
+    <string name="server_error_http">El servidor respondió con el error HTTP %1$d.</string>
+    <string name="server_error_unreachable">No se pudo llegar al servidor. Comprueba que Tailscale esté activo en este dispositivo y en el servidor, y que la dirección sea correcta.</string>
+    <string name="settings_version">Versión %1$s</string>
+    <string name="settings_speedtest_provider">Prueba de velocidad proporcionada por Cloudflare (speed.cloudflare.com).</string>
+</resources>

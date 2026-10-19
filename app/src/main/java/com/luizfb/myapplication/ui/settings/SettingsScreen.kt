@@ -1,0 +1,354 @@
+package com.luizfb.myapplication.ui.settings
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.luizfb.myapplication.BuildConfig
+import com.luizfb.myapplication.R
+import com.luizfb.myapplication.data.GaugeScale
+import com.luizfb.myapplication.data.SpeedUnit
+import com.luizfb.myapplication.locale.AppLanguage
+import com.luizfb.myapplication.network.ConnectionResult
+import com.luizfb.myapplication.ui.components.GlassBackground
+import com.luizfb.myapplication.ui.components.GlassButton
+import com.luizfb.myapplication.ui.components.GlassButtonStyle
+import com.luizfb.myapplication.ui.components.GlassShapeLarge
+import com.luizfb.myapplication.ui.components.GlassSurface
+import com.luizfb.myapplication.ui.components.MurusIcons
+import com.luizfb.myapplication.ui.components.SlotIcon
+import com.luizfb.myapplication.ui.components.glass
+import com.luizfb.myapplication.ui.components.labelRes
+import com.luizfb.myapplication.ui.theme.GlassStrokeLight
+import com.luizfb.myapplication.ui.theme.MurusBlue
+import com.luizfb.myapplication.ui.theme.MurusCyan
+import com.luizfb.myapplication.ui.theme.MurusOnDark
+import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
+import com.luizfb.myapplication.ui.theme.MurusTheme
+import com.luizfb.myapplication.ui.theme.StatusBad
+
+@Composable
+fun SettingsScreen(viewModel: SettingsViewModel, contentPadding: PaddingValues) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    SettingsScreenContent(
+        state = state,
+        contentPadding = contentPadding,
+        onLanguage = viewModel::setLanguage,
+        onUnit = viewModel::setSpeedUnit,
+        onScale = viewModel::setGaugeScale,
+        onServerUrlChange = viewModel::onServerUrlChange,
+        onTestServer = viewModel::testServer,
+    )
+}
+
+@Composable
+private fun SettingsScreenContent(
+    state: SettingsUiState,
+    contentPadding: PaddingValues,
+    onLanguage: (AppLanguage) -> Unit,
+    onUnit: (SpeedUnit) -> Unit,
+    onScale: (GaugeScale) -> Unit,
+    onServerUrlChange: (String) -> Unit,
+    onTestServer: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp)
+            .padding(top = 16.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MurusOnDark,
+            modifier = Modifier.semantics { heading() },
+        )
+
+        SettingsSection(
+            title = R.string.settings_language_title,
+            description = R.string.settings_language_desc,
+            iconRes = MurusIcons.SettingsLanguage,
+        ) {
+            Column(Modifier.selectableGroup()) {
+                AppLanguage.entries.forEach { language ->
+                    RadioRow(
+                        label = stringResource(language.labelRes()),
+                        selected = state.language == language,
+                        onClick = { onLanguage(language) },
+                    )
+                }
+            }
+        }
+
+        SettingsSection(
+            title = R.string.settings_unit_title,
+            description = R.string.settings_unit_desc,
+            iconRes = MurusIcons.SettingsUnit,
+        ) {
+            SegmentedOptions(
+                options = SpeedUnit.entries,
+                selected = state.settings.speedUnit,
+                label = { stringResource(it.labelRes) },
+                onSelect = onUnit,
+            )
+        }
+
+        SettingsSection(
+            title = R.string.settings_scale_title,
+            description = R.string.settings_scale_desc,
+            iconRes = MurusIcons.SettingsScale,
+        ) {
+            SegmentedOptions(
+                options = GaugeScale.entries,
+                selected = state.settings.gaugeScale,
+                label = { stringResource(R.string.scale_option, it.maxMbps) },
+                onSelect = onScale,
+            )
+        }
+
+        SettingsSection(
+            title = R.string.settings_server_title,
+            description = R.string.settings_server_desc,
+            iconRes = MurusIcons.SettingsServer,
+        ) {
+            ServerSection(state, onServerUrlChange, onTestServer)
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.labelSmall,
+                color = MurusOnDarkMuted,
+            )
+            Text(
+                stringResource(R.string.settings_speedtest_provider),
+                style = MaterialTheme.typography.labelSmall,
+                color = MurusOnDarkMuted,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@StringRes
+private fun AppLanguage.labelRes(): Int = when (this) {
+    AppLanguage.SYSTEM -> R.string.language_system
+    AppLanguage.PORTUGUESE -> R.string.language_pt
+    AppLanguage.ENGLISH -> R.string.language_en
+    AppLanguage.SPANISH -> R.string.language_es
+}
+
+@Composable
+private fun SettingsSection(
+    @StringRes title: Int,
+    @StringRes description: Int,
+    @DrawableRes iconRes: Int?,
+    content: @Composable () -> Unit,
+) {
+    GlassSurface(modifier = Modifier.fillMaxWidth(), shape = GlassShapeLarge) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SlotIcon(iconRes, tint = MurusCyan, modifier = Modifier.padding(end = 10.dp))
+                Column {
+                    Text(
+                        stringResource(title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MurusOnDark,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(stringResource(description), style = MaterialTheme.typography.bodyMedium, color = MurusOnDarkMuted)
+                }
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(20.dp)
+                .drawBehind {
+                    drawCircle(GlassStrokeLight, style = Stroke(1.5.dp.toPx()))
+                    if (selected) {
+                        drawCircle(MurusCyan.copy(alpha = 0.25f), radius = size.minDimension / 2f)
+                        drawCircle(MurusCyan, radius = size.minDimension / 4f)
+                    }
+                }
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (selected) MurusOnDark else MurusOnDarkMuted,
+            modifier = Modifier.padding(start = 14.dp),
+        )
+    }
+}
+
+/** Seletor em pílula de vidro; a opção ativa ganha o vidro azul. */
+@Composable
+private fun <T> SegmentedOptions(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass(shape = CircleShape)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { option ->
+            val isSelected = option == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .then(
+                        if (isSelected) Modifier.glass(shape = CircleShape, tint = MurusBlue, strong = true)
+                        else Modifier.clip(CircleShape)
+                    )
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label(option),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) MurusOnDark else MurusOnDarkMuted,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit, onTest: () -> Unit) {
+    OutlinedTextField(
+        value = state.serverUrl,
+        onValueChange = onUrlChange,
+        label = { Text(stringResource(R.string.server_address_label)) },
+        placeholder = { Text(stringResource(R.string.server_address_placeholder)) },
+        supportingText = { Text(stringResource(R.string.server_address_hint)) },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Uri,
+            imeAction = ImeAction.Done,
+            autoCorrectEnabled = false,
+        ),
+        keyboardActions = KeyboardActions(onDone = { onTest() }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MurusCyan,
+            unfocusedBorderColor = GlassStrokeLight,
+            focusedLabelColor = MurusCyan,
+            cursorColor = MurusCyan,
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        GlassButton(
+            text = stringResource(R.string.server_test),
+            onClick = onTest,
+            style = GlassButtonStyle.SECONDARY,
+            enabled = state.serverUrl.isNotBlank() && state.serverStatus != ServerStatus.Testing,
+        )
+        if (state.serverStatus == ServerStatus.Testing) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MurusCyan)
+        }
+    }
+
+    val status = state.serverStatus
+    if (status is ServerStatus.Done) {
+        val (text, color) = when (val result = status.result) {
+            is ConnectionResult.Success -> stringResource(R.string.server_success, result.httpCode) to MurusCyan
+            ConnectionResult.EmptyAddress -> stringResource(R.string.server_error_empty) to StatusBad
+            ConnectionResult.InvalidAddress -> stringResource(R.string.server_error_invalid) to StatusBad
+            is ConnectionResult.HttpError -> stringResource(R.string.server_error_http, result.httpCode) to StatusBad
+            ConnectionResult.Unreachable -> stringResource(R.string.server_error_unreachable) to StatusBad
+        }
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF000000, heightDp = 1000)
+@Composable
+private fun SettingsScreenPreview() {
+    MurusTheme {
+        GlassBackground {
+            SettingsScreenContent(
+                state = SettingsUiState(),
+                contentPadding = PaddingValues(bottom = 80.dp),
+                onLanguage = {},
+                onUnit = {},
+                onScale = {},
+                onServerUrlChange = {},
+                onTestServer = {},
+            )
+        }
+    }
+}

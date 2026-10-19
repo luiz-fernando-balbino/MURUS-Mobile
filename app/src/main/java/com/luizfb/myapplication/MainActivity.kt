@@ -1,25 +1,28 @@
 package com.luizfb.myapplication
 
+import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.luizfb.myapplication.ui.connection.ConnectionScreen
-import com.luizfb.myapplication.ui.connection.ConnectionViewModel
-import com.luizfb.myapplication.ui.connection.ConnectionViewModelFactory
-import com.luizfb.myapplication.ui.theme.MyApplicationTheme
+import androidx.appcompat.app.AppCompatActivity
+import com.luizfb.myapplication.ui.navigation.MurusApp
+import com.luizfb.myapplication.ui.theme.MurusTheme
 
-class MainActivity : ComponentActivity() {
+/**
+ * Herda de [AppCompatActivity] para que a troca de idioma por app
+ * (AppCompatDelegate.setApplicationLocales) funcione também abaixo do Android 13.
+ */
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         setContent {
-            MyApplicationTheme {
-                val viewModel: ConnectionViewModel = viewModel(
-                    factory = ConnectionViewModelFactory(applicationContext)
-                )
-                ConnectionScreen(viewModel = viewModel)
+            MurusTheme {
+                MurusApp()
             }
         }
     }

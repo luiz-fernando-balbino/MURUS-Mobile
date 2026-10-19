@@ -1,3 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Default (fallback) strings: English.
+    Translations: values-pt (Português), values-es (Español).
+    Every new user-facing text must be added to all three files.
+-->
 <resources>
-    <string name="app_name">MURUS</string>
+    <string name="app_name" translatable="false">MURUS</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_connection">Connection</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Network header -->
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">Mobile data</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_other">Other network</string>
+    <string name="network_none">No connection</string>
+    <string name="network_wifi_name_hidden">Wi-Fi network</string>
+    <string name="network_show_name">Show network name</string>
+    <string name="permission_location_rationale">Android only shares the Wi-Fi name with apps that have location permission. MURUS does not use or store your location.</string>
+    <string name="network_location_off_hint">Turn on location services to see the Wi-Fi name.</string>
+    <string name="network_cellular_warning">You are on mobile data. The test may use a lot of data from your plan.</string>
+    <string name="network_no_internet_hint">Connected, but this network does not seem to have internet access.</string>
+
+    <!-- Test phases -->
+    <string name="phase_idle">Ready to test</string>
+    <string name="phase_connecting">Finding the nearest server…</string>
+    <string name="phase_latency">Measuring response time…</string>
+    <string name="phase_download">Measuring download…</string>
+    <string name="phase_upload">Measuring upload…</string>
+    <string name="phase_done">Test complete</string>
+
+    <!-- Gauge and metrics -->
+    <string name="gauge_a11y">Speedometer: %1$s %2$s</string>
+    <string name="metric_ping">Ping</string>
+    <string name="metric_jitter">Jitter</string>
+    <string name="metric_loss">Loss</string>
+    <string name="metric_download">Download</string>
+    <string name="metric_upload">Upload</string>
+    <string name="metric_placeholder" translatable="false">—</string>
+    <string name="unit_ms" translatable="false">ms</string>
+    <string name="unit_percent" translatable="false">%</string>
+    <string name="unit_mbps" translatable="false">Mbps</string>
+    <string name="unit_megabytes" translatable="false">MB/s</string>
+    <string name="unit_kilobytes" translatable="false">kB/s</string>
+
+    <!-- Actions -->
+    <string name="action_test">Test</string>
+    <string name="action_test_again">Test again</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_dismiss">Close</string>
+
+    <!-- Errors -->
+    <string name="error_no_connection_title">You are offline</string>
+    <string name="error_no_connection_message">Connect to a Wi-Fi network (or mobile data) and try again.</string>
+    <string name="error_no_internet_title">No internet access</string>
+    <string name="error_no_internet_message">Your device is connected to the network, but it could not reach the internet. Check whether other apps work, or restart your router.</string>
+    <string name="error_timeout_title">The connection is too slow to respond</string>
+    <string name="error_timeout_message">The test server took too long to answer. Move closer to the router or try again in a few moments.</string>
+    <string name="error_server_unreachable_title">Could not reach the test server</string>
+    <string name="error_server_unreachable_message">The secure connection to the test server failed. Networks with a login page (hotels, airports) or firewalls may block the test.</string>
+    <string name="error_server_error_title">The test server is unavailable</string>
+    <string name="error_server_error_message">The server is having trouble right now. This is not a problem with your connection — try again later.</string>
+    <string name="error_network_changed_title">The network changed during the test</string>
+    <string name="error_network_changed_message">Your device switched networks while measuring, so the result would not be reliable. Run the test again.</string>
+    <string name="error_unknown_title">Something went wrong</string>
+    <string name="error_unknown_message">An unexpected error interrupted the test. Please try again.</string>
+
+    <!-- Report -->
+    <string name="report_title">Connection report</string>
+    <string name="quality_excellent_title">Excellent connection</string>
+    <string name="quality_excellent_desc">Your internet is fast and stable. It handles everything at once: 4K videos, video calls, games and large downloads.</string>
+    <string name="quality_good_title">Good connection</string>
+    <string name="quality_good_desc">Your internet works well for everyday use. Only very demanding tasks may feel a bit slower.</string>
+    <string name="quality_fair_title">Fair connection</string>
+    <string name="quality_fair_desc">It works for the basics, but you may notice slowdowns, lower video quality or freezes when several devices are online.</string>
+    <string name="quality_poor_title">Weak connection</string>
+    <string name="quality_poor_desc">Your internet is struggling. Pages may load slowly and videos or calls may freeze. See the tips below.</string>
+    <string name="report_speed_summary">Download %1$s %3$s · Upload %2$s %3$s</string>
+    <plurals name="report_streams_4k">
+        <item quantity="one">Enough for %d 4K video at the same time.</item>
+        <item quantity="other">Enough for %d 4K videos at the same time.</item>
+    </plurals>
+    <plurals name="report_streams_hd">
+        <item quantity="one">Enough for %d HD video at the same time (not enough for 4K).</item>
+        <item quantity="other">Enough for %d HD videos at the same time (not enough for 4K).</item>
+    </plurals>
+    <string name="report_streams_none">Too slow for smooth HD video right now.</string>
+    <string name="report_download_time">Downloading a 1 GB file (like a movie) takes about %1$s.</string>
+    <plurals name="duration_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+
+    <string name="report_activities_title">What you can do</string>
+    <string name="activity_browsing">Browsing and social media</string>
+    <string name="activity_video_streaming">Movies and series (streaming)</string>
+    <string name="activity_video_calls">Video calls</string>
+    <string name="activity_online_gaming">Online games</string>
+    <string name="activity_large_downloads">Large downloads</string>
+    <string name="activity_uploads_backup">Sending files and backups</string>
+    <string name="suitability_great">Great</string>
+    <string name="suitability_good">Good</string>
+    <string name="suitability_limited">Limited</string>
+    <string name="suitability_not_recommended">Not recommended</string>
+
+    <string name="report_insights_title">Notes and tips</string>
+    <string name="insight_high_latency_title">Slow response time</string>
+    <string name="insight_high_latency_desc">Your connection takes a while to respond. Games and calls may lag. Use the 5 GHz Wi-Fi, stay closer to the router or use a cable.</string>
+    <string name="insight_high_jitter_title">Unstable connection</string>
+    <string name="insight_high_jitter_desc">The response time varies a lot, which causes choppy calls. Too many devices using the network, or interference from walls and appliances, are common causes.</string>
+    <string name="insight_packet_loss_title">Lost data</string>
+    <string name="insight_packet_loss_desc">Part of the data got lost along the way, which causes freezes and drops. Restart the router; if it continues, contact your internet provider.</string>
+    <string name="insight_slow_download_title">Low download speed</string>
+    <string name="insight_slow_download_desc">Videos and downloads may be slow. Check if other devices are downloading, test closer to the router, or check whether your plan offers more speed.</string>
+    <string name="insight_slow_upload_title">Low upload speed</string>
+    <string name="insight_slow_upload_desc">Sending photos, videos and backups will take longer, and your image in video calls may look worse.</string>
+    <string name="insight_all_good_title">All good!</string>
+    <string name="insight_all_good_desc">No problems found. Your connection is fast and stable.</string>
+
+    <string name="report_glossary_title">Understanding the numbers</string>
+    <string name="glossary_download">How fast you receive things: videos, websites, files. Higher is better.</string>
+    <string name="glossary_upload">How fast you send things: photos, backups, your video in calls. Higher is better.</string>
+    <string name="glossary_ping">How long the internet takes to respond, in milliseconds. Lower is better — important for games and calls.</string>
+    <string name="glossary_jitter">How much the response time changes. Lower means a steadier connection.</string>
+    <string name="glossary_loss">How much data got lost along the way. Ideally 0%.</string>
+    <string name="report_measured_at">Measured on %1$s</string>
+    <string name="report_server">Test server: %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_desc">Choose the app language.</string>
+    <string name="language_system">System default</string>
+    <string name="language_pt" translatable="false">Português</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="settings_unit_title">Speed unit</string>
+    <string name="settings_unit_desc">Mbps is the unit used by internet providers. MB/s and kB/s show how fast files are transferred.</string>
+    <string name="settings_scale_title">Speedometer scale</string>
+    <string name="settings_scale_desc">Maximum value of the speedometer. Choose the one closest to your internet plan.</string>
+    <string name="scale_option">%1$d Mbps</string>
+    <string name="settings_server_title">MURUS server</string>
+    <string name="settings_server_desc">Connect to your home server through the Tailscale network.</string>
+    <string name="server_address_label">Server address</string>
+    <string name="server_address_placeholder" translatable="false">http://100.x.x.x:3000</string>
+    <string name="server_address_hint">Use the server Tailscale IP (e.g. 100.64.x.x) and the NestJS API port.</string>
+    <string name="server_test">Test connection</string>
+    <string name="server_success">Connected to MURUS (HTTP %1$d).</string>
+    <string name="server_error_empty">Enter the server address.</string>
+    <string name="server_error_invalid">Invalid address. Use the format http://100.64.10.5:3000</string>
+    <string name="server_error_http">The server responded with HTTP error %1$d.</string>
+    <string name="server_error_unreachable">Could not reach the server. Make sure Tailscale is active on this device and on the server, and that the address is correct.</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_speedtest_provider">Speed test powered by Cloudflare (speed.cloudflare.com).</string>
 </resources>
