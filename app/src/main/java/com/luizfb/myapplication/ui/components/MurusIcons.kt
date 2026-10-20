@@ -24,6 +24,9 @@ object MurusIcons {
     /** ic_nav_connection — aba "Conexão" na barra inferior. */
     @DrawableRes val NavConnection: Int? = null
 
+    /** ic_nav_finance — aba "Finanças" na barra inferior. */
+    @DrawableRes val NavFinance: Int? = null
+
     /** ic_nav_settings — aba "Configurações" na barra inferior. */
     @DrawableRes val NavSettings: Int? = null
 
@@ -32,6 +35,15 @@ object MurusIcons {
 
     /** ic_action_cancel — botão "Cancelar" durante o teste. */
     @DrawableRes val ActionCancel: Int? = null
+
+    /** ic_action_add_expense — botão "Novo gasto". */
+    @DrawableRes val ActionAddExpense: Int? = null
+
+    /** ic_action_save — botão "Salvar" dos formulários. */
+    @DrawableRes val ActionSave: Int? = null
+
+    /** ic_finance_empty — ilustração do mês sem gastos. */
+    @DrawableRes val FinanceEmpty: Int? = null
 
     /** ic_wifi — cabeçalho com o nome da rede. */
     @DrawableRes val Wifi: Int? = null

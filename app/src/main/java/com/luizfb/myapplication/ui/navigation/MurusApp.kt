@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luizfb.myapplication.R
 import com.luizfb.myapplication.appContainer
+import com.luizfb.myapplication.finance.ui.FinanceScreen
+import com.luizfb.myapplication.finance.ui.FinanceViewModel
 import com.luizfb.myapplication.ui.components.GlassBackground
 import com.luizfb.myapplication.ui.components.MurusIcons
 import com.luizfb.myapplication.ui.components.SlotIcon
@@ -62,6 +64,7 @@ import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
 /** Abas da barra inferior. Para uma nova aba, adicione uma entrada e trate-a em [MurusApp]. */
 enum class TopLevelDestination(@param:StringRes val label: Int, @param:DrawableRes val icon: Int?) {
     CONNECTION(R.string.nav_connection, MurusIcons.NavConnection),
+    FINANCE(R.string.nav_finance, MurusIcons.NavFinance),
     SETTINGS(R.string.nav_settings, MurusIcons.NavSettings),
 }
 
@@ -88,6 +91,11 @@ fun MurusApp() {
         ) { target ->
             when (target) {
                 TopLevelDestination.CONNECTION -> ConnectionScreen(connectionViewModel, contentPadding)
+                TopLevelDestination.FINANCE -> {
+                    // Criado só ao abrir a aba: o banco financeiro não é aberto sem necessidade.
+                    val financeViewModel: FinanceViewModel = viewModel(factory = FinanceViewModel.Factory(container.finance))
+                    FinanceScreen(financeViewModel, contentPadding)
+                }
                 TopLevelDestination.SETTINGS -> SettingsScreen(settingsViewModel, contentPadding)
             }
         }

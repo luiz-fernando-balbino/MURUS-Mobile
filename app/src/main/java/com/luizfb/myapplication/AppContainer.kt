@@ -4,6 +4,21 @@ import android.app.Application
 import android.content.Context
 import com.luizfb.myapplication.data.ServerPreferences
 import com.luizfb.myapplication.data.UserPreferencesRepository
+import com.luizfb.myapplication.finance.data.RoomFinanceRepository
+import com.luizfb.myapplication.finance.data.local.FinanceDatabase
+import com.luizfb.myapplication.finance.domain.FinanceRepository
+import com.luizfb.myapplication.finance.domain.model.Expense
+import com.luizfb.myapplication.finance.domain.usecase.CloseInvoiceUseCase
+import com.luizfb.myapplication.finance.domain.usecase.CreateOrUpdateExpenseUseCase
+import com.luizfb.myapplication.finance.domain.usecase.DeleteExpenseUseCase
+import com.luizfb.myapplication.finance.domain.usecase.GenerateFutureInstallmentsUseCase
+import com.luizfb.myapplication.finance.domain.usecase.GetMonthlyFinancialSummaryUseCase
+import com.luizfb.myapplication.finance.domain.usecase.ObserveFinancialEntitiesUseCase
+import com.luizfb.myapplication.finance.domain.usecase.SaveFinancialEntityUseCase
+import com.luizfb.myapplication.finance.domain.usecase.SetEntityArchivedUseCase
+import com.luizfb.myapplication.finance.domain.usecase.SetInvoicePaidUseCase
+import com.luizfb.myapplication.finance.domain.usecase.SyncInvoiceCyclesUseCase
+import com.luizfb.myapplication.finance.domain.usecase.ToggleExpensePaidUseCase
 import com.luizfb.myapplication.network.NetworkMonitor
 import com.luizfb.myapplication.speedtest.CloudflareSpeedTestEngine
 import com.luizfb.myapplication.speedtest.SpeedTestEngine
@@ -20,6 +35,27 @@ class AppContainer(context: Context) {
     val serverPreferences by lazy { ServerPreferences(appContext) }
     val networkMonitor by lazy { NetworkMonitor(appContext) }
     val speedTestEngine: SpeedTestEngine by lazy { CloudflareSpeedTestEngine() }
+    val finance by lazy { FinanceModule(appContext) }
+}
+
+/** Dependências do módulo financeiro, criadas só quando a aba é aberta. */
+class FinanceModule(context: Context) {
+    private val repository: FinanceRepository by lazy {
+        RoomFinanceRepository(FinanceDatabase.create(context))
+    }
+    private val generateInstallments by lazy { GenerateFutureInstallmentsUseCase(repository) }
+
+    val observeEntities by lazy { ObserveFinancialEntitiesUseCase(repository) }
+    val monthlySummary by lazy { GetMonthlyFinancialSummaryUseCase(repository) }
+    val saveExpense by lazy { CreateOrUpdateExpenseUseCase(repository, generateInstallments) }
+    val deleteExpense by lazy { DeleteExpenseUseCase(repository) }
+    val toggleExpensePaid by lazy { ToggleExpensePaidUseCase(repository) }
+    val setInvoicePaid by lazy { SetInvoicePaidUseCase(repository) }
+    val syncInvoiceCycles by lazy { SyncInvoiceCyclesUseCase(repository, generateInstallments) }
+    val closeInvoice by lazy { CloseInvoiceUseCase(repository, syncInvoiceCycles) }
+    val saveEntity by lazy { SaveFinancialEntityUseCase(repository, generateInstallments) }
+    val setEntityArchived by lazy { SetEntityArchivedUseCase(repository) }
+    val getInstallmentGroup: suspend (String) -> List<Expense> = { repository.getInstallmentGroup(it) }
 }
 
 class MurusApplication : Application() {
