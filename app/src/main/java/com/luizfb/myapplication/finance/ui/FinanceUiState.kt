@@ -3,8 +3,11 @@ package com.luizfb.myapplication.finance.ui
 import com.luizfb.myapplication.finance.domain.model.AmountMode
 import com.luizfb.myapplication.finance.domain.model.EntityKind
 import com.luizfb.myapplication.finance.domain.model.FinancialEntity
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntry
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntryKind
 import com.luizfb.myapplication.finance.domain.usecase.EntityError
 import com.luizfb.myapplication.finance.domain.usecase.ExpenseError
+import com.luizfb.myapplication.finance.domain.usecase.MonthlyEntryError
 import com.luizfb.myapplication.finance.domain.usecase.MonthlySummary
 import java.time.LocalDate
 import java.time.YearMonth
@@ -19,6 +22,7 @@ data class FinanceUiState(
     val expenseEditor: ExpenseEditorState? = null,
     val entitiesSheetVisible: Boolean = false,
     val entityEditor: EntityEditorState? = null,
+    val entryEditor: MonthlyEntryEditorState? = null,
     val message: FinanceMessage? = null,
 ) {
     val payers: List<FinancialEntity> get() = entities.filter { it.kind.isPayer && !it.archived }
@@ -65,7 +69,30 @@ data class EntityEditorState(
     val showErrors: Boolean = false,
 )
 
-enum class FinanceMessage { EXPENSE_SAVED, EXPENSE_DELETED, ENTITY_SAVED, GENERIC_ERROR }
+/** Editor de renda/investimento. [month] é o mês aberto na tela. */
+data class MonthlyEntryEditorState(
+    val editing: MonthlyEntry? = null,
+    val kind: MonthlyEntryKind = MonthlyEntryKind.INCOME,
+    val description: String = "",
+    val amountText: String = "",
+    val month: YearMonth,
+    val repeatMonthly: Boolean = false,
+    val errors: Set<MonthlyEntryError> = emptySet(),
+    val showErrors: Boolean = false,
+    val saving: Boolean = false,
+    val confirmDelete: Boolean = false,
+) {
+    val isEditing: Boolean get() = editing != null
+}
+
+enum class FinanceMessage {
+    EXPENSE_SAVED,
+    EXPENSE_DELETED,
+    ENTRY_SAVED,
+    ENTRY_DELETED,
+    ENTITY_SAVED,
+    GENERIC_ERROR,
+}
 
 /** Tudo o que a UI pode pedir ao ViewModel (MVI). */
 sealed interface FinanceIntent {
@@ -94,6 +121,19 @@ sealed interface FinanceIntent {
     data object CancelDeleteExpense : FinanceIntent
     data object ConfirmDeleteExpense : FinanceIntent
     data object DismissExpenseEditor : FinanceIntent
+
+    // Editor de renda/investimento
+    data class NewEntry(val kind: MonthlyEntryKind) : FinanceIntent
+    data class EditEntry(val entry: MonthlyEntry) : FinanceIntent
+    data class EntryKindChanged(val kind: MonthlyEntryKind) : FinanceIntent
+    data class EntryDescriptionChanged(val value: String) : FinanceIntent
+    data class EntryAmountChanged(val value: String) : FinanceIntent
+    data class EntryRepeatChanged(val repeat: Boolean) : FinanceIntent
+    data object SaveEntry : FinanceIntent
+    data object RequestDeleteEntry : FinanceIntent
+    data object CancelDeleteEntry : FinanceIntent
+    data object ConfirmDeleteEntry : FinanceIntent
+    data object DismissEntryEditor : FinanceIntent
 
     // Instituições e responsáveis
     data object ShowEntities : FinanceIntent

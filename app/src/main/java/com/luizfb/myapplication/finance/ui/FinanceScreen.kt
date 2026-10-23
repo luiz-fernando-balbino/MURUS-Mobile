@@ -1,5 +1,6 @@
 package com.luizfb.myapplication.finance.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +44,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luizfb.myapplication.R
 import com.luizfb.myapplication.finance.domain.model.ExpenseDetails
 import com.luizfb.myapplication.finance.domain.model.InvoiceStatus
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntry
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntryKind
 import com.luizfb.myapplication.finance.domain.usecase.InstitutionSummary
 import com.luizfb.myapplication.finance.domain.usecase.MonthlySummary
 import com.luizfb.myapplication.finance.domain.usecase.PersonSummary
@@ -58,10 +62,13 @@ import com.luizfb.myapplication.ui.components.SlotIcon
 import com.luizfb.myapplication.ui.components.bottomScrim
 import com.luizfb.myapplication.ui.components.glass
 import com.luizfb.myapplication.ui.connection.TextAction
+import com.luizfb.myapplication.ui.theme.GlassStrokeLight
 import com.luizfb.myapplication.ui.theme.MurusBlue
 import com.luizfb.myapplication.ui.theme.MurusCyan
 import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
+import com.luizfb.myapplication.ui.theme.StatusBad
+import com.luizfb.myapplication.ui.theme.StatusGreat
 import com.luizfb.myapplication.ui.theme.StatusLimited
 import java.time.YearMonth
 
@@ -124,9 +131,27 @@ private fun FinanceScreenContent(
                         CircularProgressIndicator(color = MurusCyan)
                     }
                 }
-                summary.isEmpty -> item(key = "empty", contentType = "empty") { EmptyState() }
                 else -> {
-                    item(key = "summary", contentType = "summary") { SummaryCard(summary, formatter) }
+                    if (summary.isEmpty) {
+                        item(key = "empty", contentType = "empty") { EmptyState() }
+                    } else {
+                        item(key = "summary", contentType = "summary") { SummaryCard(summary, formatter) }
+                    }
+                    item(key = "entries-title", contentType = "section-title") {
+                        EntriesTitle(onAdd = { onIntent(FinanceIntent.NewEntry(MonthlyEntryKind.INCOME)) })
+                    }
+                    if (summary.entries.isEmpty()) {
+                        item(key = "entries-empty", contentType = "entries-empty") {
+                            EntriesEmpty(onIntent)
+                        }
+                    }
+                    items(
+                        items = summary.entries,
+                        key = { "entry-${it.id}" },
+                        contentType = { "entry" },
+                    ) { entry ->
+                        EntryRow(entry, formatter, onIntent)
+                    }
                     summary.institutions.forEach { institution ->
                         item(key = "inst-${institution.institution.id}", contentType = "institution") {
                             InstitutionHeader(institution, formatter, onIntent)
@@ -139,8 +164,10 @@ private fun FinanceScreenContent(
                             ExpenseRow(details, formatter, onIntent)
                         }
                     }
-                    item(key = "people-title", contentType = "section-title") {
-                        SectionTitle(stringResource(R.string.finance_by_person_title))
+                    if (summary.hasExpenses) {
+                        item(key = "people-title", contentType = "section-title") {
+                            SectionTitle(stringResource(R.string.finance_by_person_title))
+                        }
                     }
                     items(
                         items = summary.people,
@@ -180,6 +207,9 @@ private fun FinanceScreenContent(
     state.expenseEditor?.let { editor ->
         ExpenseEditorSheet(editor = editor, state = state, formatter = formatter, onIntent = onIntent)
     }
+    state.entryEditor?.let { editor ->
+        MonthlyEntryEditorSheet(editor = editor, formatter = formatter, onIntent = onIntent)
+    }
     if (state.entitiesSheetVisible) {
         EntitiesSheet(state = state, onIntent = onIntent)
     }
@@ -188,6 +218,8 @@ private fun FinanceScreenContent(
 private fun FinanceMessage.textRes(): Int = when (this) {
     FinanceMessage.EXPENSE_SAVED -> R.string.finance_msg_expense_saved
     FinanceMessage.EXPENSE_DELETED -> R.string.finance_msg_expense_deleted
+    FinanceMessage.ENTRY_SAVED -> R.string.finance_msg_entry_saved
+    FinanceMessage.ENTRY_DELETED -> R.string.finance_msg_entry_deleted
     FinanceMessage.ENTITY_SAVED -> R.string.finance_msg_entity_saved
     FinanceMessage.GENERIC_ERROR -> R.string.finance_msg_generic_error
 }
@@ -279,15 +311,135 @@ private fun SummaryCard(summary: MonthlySummary, formatter: FinanceFormatter) {
                 SummaryValue(R.string.finance_pending, formatter.money(summary.pendingCents), Modifier.weight(1f))
                 SummaryValue(R.string.finance_third_party, formatter.money(summary.thirdPartyCents), Modifier.weight(1f))
             }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GlassStrokeLight)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                SummaryValue(R.string.finance_income, formatter.money(summary.incomeCents), Modifier.weight(1f))
+                SummaryValue(R.string.finance_investment, formatter.money(summary.investmentCents), Modifier.weight(1f))
+                SummaryValue(
+                    label = R.string.finance_balance,
+                    value = formatter.money(summary.balanceCents),
+                    modifier = Modifier.weight(1f),
+                    color = if (summary.balanceCents < 0) StatusBad else MurusOnDark,
+                )
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.finance_net),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MurusOnDarkMuted,
+                    )
+                    Text(
+                        stringResource(R.string.finance_net_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MurusOnDarkMuted,
+                    )
+                }
+                Text(
+                    formatter.money(summary.netCents),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = if (summary.netCents < 0) StatusBad else StatusGreat,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun SummaryValue(label: Int, value: String, modifier: Modifier = Modifier) {
+private fun SummaryValue(label: Int, value: String, modifier: Modifier = Modifier, color: Color = MurusOnDark) {
     Column(modifier) {
         Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MurusOnDarkMuted, maxLines = 1)
-        Text(value, style = MaterialTheme.typography.titleMedium, color = MurusOnDark, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleMedium, color = color, maxLines = 1)
+    }
+}
+
+@Composable
+private fun EntriesTitle(onAdd: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.finance_entries_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MurusOnDark,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 4.dp)
+                .semantics { heading() },
+        )
+        TextAction(stringResource(R.string.finance_add_entry), MurusCyan, onAdd)
+    }
+}
+
+@Composable
+private fun EntriesEmpty(onIntent: (FinanceIntent) -> Unit) {
+    GlassSurface(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.finance_entries_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MurusOnDarkMuted,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
+                TextAction(stringResource(R.string.finance_add_investment), MurusOnDarkMuted) {
+                    onIntent(FinanceIntent.NewEntry(MonthlyEntryKind.INVESTMENT))
+                }
+                TextAction(stringResource(R.string.finance_add_income), MurusCyan) {
+                    onIntent(FinanceIntent.NewEntry(MonthlyEntryKind.INCOME))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryRow(entry: MonthlyEntry, formatter: FinanceFormatter, onIntent: (FinanceIntent) -> Unit) {
+    val isIncome = entry.kind == MonthlyEntryKind.INCOME
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass()
+            .clickable { onIntent(FinanceIntent.EditEntry(entry)) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                entry.description,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MurusOnDark,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val details = buildList {
+                add(stringResource(entry.kind.labelRes()))
+                if (entry.isRecurring) add(stringResource(R.string.entry_repeat_monthly))
+            }
+            Text(
+                details.joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MurusOnDarkMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            stringResource(
+                if (isIncome) R.string.finance_amount_positive else R.string.finance_amount_negative,
+                formatter.money(entry.amountCents),
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (isIncome) StatusGreat else MurusOnDark,
+        )
     }
 }
 

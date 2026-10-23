@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.luizfb.myapplication.R
 import com.luizfb.myapplication.finance.domain.model.EntityKind
 import com.luizfb.myapplication.finance.domain.model.InvoiceStatus
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntryKind
 import com.luizfb.myapplication.ui.components.glass
 import com.luizfb.myapplication.ui.theme.GlassStrokeLight
 import com.luizfb.myapplication.ui.theme.MurusBlue
@@ -193,4 +194,9 @@ fun EntityKind.labelRes(): Int = when (this) {
     EntityKind.CARD -> R.string.entity_kind_card
     EntityKind.ACCOUNT -> R.string.entity_kind_account
     EntityKind.PERSON -> R.string.entity_kind_person
+}
+
+fun MonthlyEntryKind.labelRes(): Int = when (this) {
+    MonthlyEntryKind.INCOME -> R.string.entry_kind_income
+    MonthlyEntryKind.INVESTMENT -> R.string.entry_kind_investment
 }

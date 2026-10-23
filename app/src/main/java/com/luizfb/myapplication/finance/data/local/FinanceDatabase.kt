@@ -7,6 +7,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.luizfb.myapplication.R
 import com.luizfb.myapplication.finance.domain.model.EntityKind
@@ -19,8 +20,13 @@ import com.luizfb.myapplication.finance.domain.model.EntityKind
  * migração — o esquema exportado fica em `app/schemas`.
  */
 @Database(
-    entities = [FinancialEntityRecord::class, InvoiceCycleRecord::class, ExpenseRecord::class],
-    version = 1,
+    entities = [
+        FinancialEntityRecord::class,
+        InvoiceCycleRecord::class,
+        ExpenseRecord::class,
+        MonthlyEntryRecord::class,
+    ],
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(FinanceConverters::class)
@@ -28,6 +34,7 @@ abstract class FinanceDatabase : RoomDatabase() {
 
     abstract fun entityDao(): FinancialEntityDao
     abstract fun ledgerDao(): LedgerDao
+    abstract fun monthlyEntryDao(): MonthlyEntryDao
 
     companion object {
         private const val NAME = "murus_finance.db"
@@ -35,8 +42,24 @@ abstract class FinanceDatabase : RoomDatabase() {
         fun create(context: Context): FinanceDatabase {
             val appContext = context.applicationContext
             return Room.databaseBuilder(appContext, FinanceDatabase::class.java, NAME)
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(SeedCallback(appContext))
                 .build()
+        }
+    }
+
+    /** v2: rendas e investimentos mensais (salário, outros, investimento). */
+    internal object MIGRATION_1_2 : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `monthly_entries` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `series_id` TEXT NOT NULL, " +
+                    "`description` TEXT NOT NULL, `amount_cents` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                    "`month` INTEGER NOT NULL, `is_recurring` INTEGER NOT NULL, " +
+                    "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)"
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_monthly_entries_month` ON `monthly_entries` (`month`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_monthly_entries_series_id` ON `monthly_entries` (`series_id`)")
         }
     }
 

@@ -6,6 +6,8 @@ import com.luizfb.myapplication.finance.domain.model.ExpenseDetails
 import com.luizfb.myapplication.finance.domain.model.FinancialEntity
 import com.luizfb.myapplication.finance.domain.model.InvoiceCycle
 import com.luizfb.myapplication.finance.domain.model.InvoiceStatus
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntry
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntryKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
@@ -47,10 +49,27 @@ data class MonthlySummary(
     val thirdPartyCents: Long,
     val institutions: List<InstitutionSummary>,
     val people: List<PersonSummary>,
+    /** Rendas do mês (salário, outros). */
+    val incomeCents: Long = 0,
+    /** Valor investido no mês. */
+    val investmentCents: Long = 0,
+    /** Rendas e investimentos do mês, rendas primeiro e depois por valor. */
+    val entries: List<MonthlyEntry> = emptyList(),
 ) {
     val pendingCents: Long get() = totalCents - paidCents
     val ownCents: Long get() = totalCents - thirdPartyCents
-    val isEmpty: Boolean get() = institutions.isEmpty()
+
+    /**
+     * "Renda final" da planilha: rendas menos os gastos do próprio usuário. O que
+     * é de outras pessoas fica de fora, porque elas devolvem o valor.
+     */
+    val balanceCents: Long get() = incomeCents - ownCents
+
+    /** "Saldo líquido": o que sobra depois de investir. */
+    val netCents: Long get() = balanceCents - investmentCents
+
+    val hasExpenses: Boolean get() = institutions.isNotEmpty()
+    val isEmpty: Boolean get() = institutions.isEmpty() && entries.isEmpty()
 }
 
 /**
@@ -65,7 +84,8 @@ class GetMonthlyFinancialSummaryUseCase(
     operator fun invoke(month: YearMonth): Flow<MonthlySummary> = combine(
         repository.observeExpenses(month),
         repository.observeInvoices(month),
-    ) { expenses, invoices -> summarize(month, expenses, invoices, todayProvider.today()) }
+        repository.observeMonthlyEntries(month),
+    ) { expenses, invoices, entries -> summarize(month, expenses, invoices, todayProvider.today(), entries) }
 
     companion object {
         fun summarize(
@@ -73,6 +93,7 @@ class GetMonthlyFinancialSummaryUseCase(
             expenses: List<ExpenseDetails>,
             invoices: List<InvoiceCycle>,
             today: LocalDate,
+            entries: List<MonthlyEntry> = emptyList(),
         ): MonthlySummary {
             val invoicesByInstitution = invoices.associateBy { it.institutionId }
 
@@ -117,6 +138,9 @@ class GetMonthlyFinancialSummaryUseCase(
                 thirdPartyCents = expenses.filter { it.person != null }.sumOf { it.expense.installmentAmountCents },
                 institutions = institutions,
                 people = people,
+                incomeCents = entries.filter { it.kind == MonthlyEntryKind.INCOME }.sumOf { it.amountCents },
+                investmentCents = entries.filter { it.kind == MonthlyEntryKind.INVESTMENT }.sumOf { it.amountCents },
+                entries = entries.sortedWith(compareBy<MonthlyEntry> { it.kind }.thenByDescending { it.amountCents }),
             )
         }
 

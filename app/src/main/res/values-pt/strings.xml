@@ -245,4 +245,34 @@
     <string name="expense_error_person_invalid">Esta pessoa não está mais disponível.</string>
     <string name="expense_error_installments_invalid">Use de 1 a 120 parcelas.</string>
     <string name="expense_error_first_installment_invalid">A parcela inicial precisa estar dentro do total.</string>
+
+    <!-- Finance: income and investments -->
+    <string name="finance_income">Renda</string>
+    <string name="finance_investment">Investido</string>
+    <string name="finance_balance">Renda final</string>
+    <string name="finance_net">Saldo líquido</string>
+    <string name="finance_net_hint">Renda − seus gastos − investimento</string>
+    <string name="finance_entries_title">Rendas e investimentos</string>
+    <string name="finance_add_entry">Adicionar</string>
+    <string name="finance_entries_empty">Adicione seu salário e outras rendas para ver quanto sobra no mês.</string>
+    <string name="finance_add_income">Adicionar renda</string>
+    <string name="finance_add_investment">Adicionar investimento</string>
+    <string name="finance_msg_entry_saved">Salvo</string>
+    <string name="finance_msg_entry_deleted">Excluído</string>
+    <string name="entry_kind_income">Renda</string>
+    <string name="entry_kind_investment">Investimento</string>
+    <string name="entry_new_title">Nova renda ou investimento</string>
+    <string name="entry_edit_title">Editar renda ou investimento</string>
+    <string name="entry_description_income_hint">Ex.: Salário</string>
+    <string name="entry_description_investment_hint">Ex.: Reserva</string>
+    <string name="entry_repeat">Repetir</string>
+    <string name="entry_repeat_once">Só este mês</string>
+    <string name="entry_repeat_monthly">Todo mês</string>
+    <string name="entry_repeat_once_hint">Conta apenas neste mês.</string>
+    <string name="entry_repeat_monthly_hint">Lançado neste mês e nos próximos 12, e continua automaticamente.</string>
+    <string name="entry_repeat_stop_hint">Os meses seguintes serão removidos; os anteriores ficam como estão.</string>
+    <string name="entry_delete">Excluir</string>
+    <string name="entry_delete_confirm_title">Excluir este lançamento?</string>
+    <string name="entry_delete_confirm_recurring">Este mês e os seguintes serão removidos. Os meses anteriores ficam como estão.</string>
+    <string name="entry_delete_confirm_single">Só o lançamento deste mês será removido.</string>
 </resources>

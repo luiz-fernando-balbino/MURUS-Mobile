@@ -11,17 +11,27 @@ import com.luizfb.myapplication.finance.domain.model.ExpenseDraft
 import com.luizfb.myapplication.finance.domain.model.FinancialEntity
 import com.luizfb.myapplication.finance.domain.model.InvoiceCycle
 import com.luizfb.myapplication.finance.domain.model.InvoiceStatus
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntry
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntryDraft
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntryKind
 import com.luizfb.myapplication.finance.domain.usecase.CreateOrUpdateExpenseUseCase
+import com.luizfb.myapplication.finance.domain.usecase.DeleteMonthlyEntryUseCase
 import com.luizfb.myapplication.finance.domain.usecase.ExpenseError
+import com.luizfb.myapplication.finance.domain.usecase.ExtendRecurringEntriesUseCase
 import com.luizfb.myapplication.finance.domain.usecase.GenerateFutureInstallmentsUseCase
 import com.luizfb.myapplication.finance.domain.usecase.GetMonthlyFinancialSummaryUseCase
+import com.luizfb.myapplication.finance.domain.usecase.MonthlyEntryError
 import com.luizfb.myapplication.finance.domain.usecase.SaveExpenseResult
+import com.luizfb.myapplication.finance.domain.usecase.SaveMonthlyEntryResult
+import com.luizfb.myapplication.finance.domain.usecase.SaveMonthlyEntryUseCase
 import com.luizfb.myapplication.finance.domain.usecase.TodayProvider
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -238,6 +248,205 @@ class MonthlySummaryTest {
     }
 }
 
+class MonthlyBalanceTest {
+
+    private val october = YearMonth.of(2026, 10)
+
+    private fun expense(id: Long, cents: Long, person: FinancialEntity? = null) = ExpenseDetails(
+        Expense(
+            id = id, installmentGroupId = "g$id", description = "e$id", totalAmountCents = cents,
+            installmentAmountCents = cents, purchaseDate = LocalDate.of(2026, 10, 1),
+            institutionId = nubank.id, personId = person?.id, currentInstallment = 1,
+            totalInstallments = 1, billingMonth = october, isPaid = false,
+        ),
+        nubank,
+        person,
+    )
+
+    private fun entry(id: Long, cents: Long, kind: MonthlyEntryKind) = MonthlyEntry(
+        id = id, seriesId = "s$id", description = "x$id", amountCents = cents, kind = kind,
+        month = october, isRecurring = false,
+    )
+
+    @Test
+    fun `matches the october spreadsheet`() {
+        // Planilha "Finanças - Outubro": Salário R$ 2.000,00; gastos próprios R$ 945,83
+        // (Nubank 680,91 + Mercado Livre 264,92); investimento R$ 150,00.
+        // Gastos de outras pessoas (Mãe) não entram na renda final.
+        val summary = GetMonthlyFinancialSummaryUseCase.summarize(
+            month = october,
+            expenses = listOf(expense(1, 68_091), expense(2, 26_492), expense(3, 5_000, person = mother)),
+            invoices = emptyList(),
+            today = LocalDate.of(2026, 10, 19),
+            entries = listOf(
+                entry(1, 200_000, MonthlyEntryKind.INCOME),
+                entry(2, 15_000, MonthlyEntryKind.INVESTMENT),
+            ),
+        )
+        assertEquals(200_000L, summary.incomeCents)
+        assertEquals(15_000L, summary.investmentCents)
+        assertEquals(94_583L, summary.ownCents)
+        assertEquals(105_417L, summary.balanceCents) // Renda final: R$ 1.054,17
+        assertEquals(90_417L, summary.netCents) // Saldo líquido: R$ 904,17
+    }
+
+    @Test
+    fun `sums several incomes and lists incomes before investments`() {
+        val summary = GetMonthlyFinancialSummaryUseCase.summarize(
+            month = october,
+            expenses = emptyList(),
+            invoices = emptyList(),
+            today = LocalDate.of(2026, 10, 19),
+            entries = listOf(
+                entry(1, 10_000, MonthlyEntryKind.INVESTMENT),
+                entry(2, 30_000, MonthlyEntryKind.INCOME),
+                entry(3, 200_000, MonthlyEntryKind.INCOME),
+            ),
+        )
+        assertEquals(230_000L, summary.incomeCents)
+        assertEquals(230_000L, summary.balanceCents)
+        assertEquals(220_000L, summary.netCents)
+        assertEquals(listOf(3L, 2L, 1L), summary.entries.map { it.id })
+        assertFalse(summary.isEmpty) // só rendas, sem gastos, ainda mostra o resumo
+        assertFalse(summary.hasExpenses)
+    }
+
+    @Test
+    fun `negative balance when expenses exceed income`() {
+        val summary = GetMonthlyFinancialSummaryUseCase.summarize(
+            month = october,
+            expenses = listOf(expense(1, 50_000)),
+            invoices = emptyList(),
+            today = LocalDate.of(2026, 10, 19),
+            entries = listOf(entry(1, 20_000, MonthlyEntryKind.INVESTMENT)),
+        )
+        assertEquals(-50_000L, summary.balanceCents)
+        assertEquals(-70_000L, summary.netCents)
+    }
+
+    @Test
+    fun `use case combines expenses and entries of the month`() = runTest {
+        val repo = FakeFinanceRepository()
+        repo.monthlyEntries += entry(1, 200_000, MonthlyEntryKind.INCOME)
+        repo.monthlyEntries += entry(2, 99_999, MonthlyEntryKind.INCOME).copy(month = october.plusMonths(1))
+        val summary = GetMonthlyFinancialSummaryUseCase(repo, TodayProvider { LocalDate.of(2026, 10, 19) })(october).first()
+        assertEquals(200_000L, summary.incomeCents)
+    }
+}
+
+class MonthlyEntryUseCaseTest {
+
+    private val today = TodayProvider { LocalDate.of(2026, 10, 19) }
+    private val october = YearMonth.of(2026, 10)
+
+    private fun salary(repeat: Boolean, editing: MonthlyEntry? = null, cents: Long = 200_000, month: YearMonth = october) =
+        MonthlyEntryDraft(
+            editing = editing,
+            description = " Salário mensal ",
+            amountCents = cents,
+            kind = MonthlyEntryKind.INCOME,
+            month = month,
+            repeatMonthly = repeat,
+        )
+
+    @Test
+    fun `one-off entry is saved only in its month`() = runTest {
+        val repo = FakeFinanceRepository()
+        val result = SaveMonthlyEntryUseCase(repo, today)(salary(repeat = false))
+        assertTrue(result is SaveMonthlyEntryResult.Saved)
+        assertEquals(1, repo.monthlyEntries.size)
+        val saved = repo.monthlyEntries.single()
+        assertEquals("Salário mensal", saved.description)
+        assertEquals(october, saved.month)
+        assertFalse(saved.isRecurring)
+    }
+
+    @Test
+    fun `monthly salary is materialized twelve months ahead`() = runTest {
+        val repo = FakeFinanceRepository()
+        SaveMonthlyEntryUseCase(repo, today)(salary(repeat = true))
+        assertEquals(13, repo.monthlyEntries.size) // outubro/26 até outubro/27
+        assertEquals(YearMonth.of(2027, 10), repo.monthlyEntries.maxOf { it.month })
+        assertEquals(1, repo.monthlyEntries.map { it.seriesId }.distinct().size)
+        assertTrue(repo.monthlyEntries.all { it.isRecurring && it.amountCents == 200_000L })
+    }
+
+    @Test
+    fun `editing a recurring entry changes it and the following months only`() = runTest {
+        val repo = FakeFinanceRepository()
+        val save = SaveMonthlyEntryUseCase(repo, today)
+        save(salary(repeat = true))
+        val december = repo.monthlyEntries.first { it.month == YearMonth.of(2026, 12) }
+
+        save(salary(repeat = true, editing = december, cents = 250_000, month = december.month))
+
+        assertEquals(13, repo.monthlyEntries.size)
+        val byMonth = repo.monthlyEntries.associateBy { it.month }
+        assertEquals(200_000L, byMonth.getValue(october).amountCents)
+        assertEquals(200_000L, byMonth.getValue(YearMonth.of(2026, 11)).amountCents)
+        assertEquals(250_000L, byMonth.getValue(YearMonth.of(2026, 12)).amountCents)
+        assertEquals(250_000L, byMonth.getValue(YearMonth.of(2027, 10)).amountCents)
+        // A parte antiga da série foi encerrada e não volta a ser projetada.
+        assertFalse(byMonth.getValue(october).isRecurring)
+        assertTrue(byMonth.getValue(YearMonth.of(2026, 12)).isRecurring)
+    }
+
+    @Test
+    fun `editing a one-off entry keeps the rest untouched`() = runTest {
+        val repo = FakeFinanceRepository()
+        val save = SaveMonthlyEntryUseCase(repo, today)
+        save(salary(repeat = false))
+        save(salary(repeat = false, month = october.plusMonths(1)))
+        val first = repo.monthlyEntries.first { it.month == october }
+
+        save(salary(repeat = false, editing = first, cents = 123_456))
+
+        assertEquals(2, repo.monthlyEntries.size)
+        assertEquals(123_456L, repo.monthlyEntries.first { it.month == october }.amountCents)
+    }
+
+    @Test
+    fun `deleting a recurring entry ends the series from that month`() = runTest {
+        val repo = FakeFinanceRepository()
+        SaveMonthlyEntryUseCase(repo, today)(salary(repeat = true))
+        val january = repo.monthlyEntries.first { it.month == YearMonth.of(2027, 1) }
+
+        DeleteMonthlyEntryUseCase(repo)(january)
+        ExtendRecurringEntriesUseCase(repo, today)()
+
+        assertEquals(listOf(october, october.plusMonths(1), october.plusMonths(2)), repo.monthlyEntries.map { it.month })
+        assertTrue(repo.monthlyEntries.none { it.isRecurring })
+    }
+
+    @Test
+    fun `recurring series keep being projected as months pass`() = runTest {
+        val repo = FakeFinanceRepository()
+        SaveMonthlyEntryUseCase(repo, today)(salary(repeat = true))
+        SaveMonthlyEntryUseCase(repo, today)(salary(repeat = false).copy(description = "Bônus"))
+
+        ExtendRecurringEntriesUseCase(repo, TodayProvider { LocalDate.of(2027, 3, 1) })()
+
+        val salaries = repo.monthlyEntries.filter { it.isRecurring }
+        assertEquals(18, salaries.size) // outubro/26 até março/28
+        assertEquals(YearMonth.of(2028, 3), salaries.maxOf { it.month })
+        assertEquals(1, repo.monthlyEntries.count { it.description == "Bônus" })
+
+        // Rodar de novo não duplica nada.
+        ExtendRecurringEntriesUseCase(repo, TodayProvider { LocalDate.of(2027, 3, 1) })()
+        assertEquals(19, repo.monthlyEntries.size)
+    }
+
+    @Test
+    fun `validation rejects empty description and invalid amounts`() = runTest {
+        val repo = FakeFinanceRepository()
+        val result = SaveMonthlyEntryUseCase(repo, today)(
+            salary(repeat = true, cents = 0).copy(description = "  ")
+        ) as SaveMonthlyEntryResult.Invalid
+        assertEquals(setOf(MonthlyEntryError.DESCRIPTION_EMPTY, MonthlyEntryError.AMOUNT_INVALID), result.errors)
+        assertTrue(repo.monthlyEntries.isEmpty())
+    }
+}
+
 /** Repositório em memória para testar os casos de uso sem banco. */
 private class FakeFinanceRepository : FinanceRepository {
     private val entities = MutableStateFlow(listOf(nubank, mother, pix))
@@ -280,4 +489,28 @@ private class FakeFinanceRepository : FinanceRepository {
         }
     }
     override suspend fun closeCyclesDueBy(today: LocalDate) = 0
+
+    val monthlyEntries = mutableListOf<MonthlyEntry>()
+
+    override fun observeMonthlyEntries(month: YearMonth): Flow<List<MonthlyEntry>> =
+        MutableStateFlow(monthlyEntries.filter { it.month == month })
+    override suspend fun replaceMonthlyEntries(replaced: MonthlyEntry?, entries: List<MonthlyEntry>) {
+        when {
+            replaced == null -> Unit
+            replaced.isRecurring -> {
+                monthlyEntries.removeAll { it.seriesId == replaced.seriesId && it.month >= replaced.month }
+                monthlyEntries.replaceAll { if (it.seriesId == replaced.seriesId) it.copy(isRecurring = false) else it }
+            }
+            else -> monthlyEntries.removeAll { it.id == replaced.id }
+        }
+        insertMonthlyEntries(entries)
+    }
+    override suspend fun recurringSeriesTails() = monthlyEntries
+        .filter { it.isRecurring }
+        .groupBy { it.seriesId }
+        .map { (_, list) -> list.maxBy { it.month } }
+    override suspend fun insertMonthlyEntries(entries: List<MonthlyEntry>) {
+        monthlyEntries += entries.map { it.copy(id = nextId++) }
+        monthlyEntries.sortBy { it.month }
+    }
 }

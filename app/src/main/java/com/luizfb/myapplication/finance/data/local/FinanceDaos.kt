@@ -185,3 +185,47 @@ abstract class LedgerDao {
 
     // endregion
 }
+
+/** Rendas e investimentos mensais. */
+@Dao
+abstract class MonthlyEntryDao {
+
+    @Query("SELECT * FROM monthly_entries WHERE month = :month ORDER BY kind, amount_cents DESC, id")
+    abstract fun observeMonth(month: YearMonth): Flow<List<MonthlyEntryRecord>>
+
+    /** Última linha de cada série recorrente. */
+    @Query(
+        """
+        SELECT * FROM monthly_entries AS m
+        WHERE m.is_recurring = 1
+          AND m.month = (SELECT MAX(month) FROM monthly_entries WHERE series_id = m.series_id)
+        """
+    )
+    abstract suspend fun recurringTails(): List<MonthlyEntryRecord>
+
+    @Insert
+    abstract suspend fun insert(rows: List<MonthlyEntryRecord>)
+
+    @Query("DELETE FROM monthly_entries WHERE id = :id")
+    protected abstract suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM monthly_entries WHERE series_id = :seriesId AND month >= :fromMonth")
+    protected abstract suspend fun deleteSeriesFrom(seriesId: String, fromMonth: YearMonth)
+
+    @Query("UPDATE monthly_entries SET is_recurring = 0, updated_at = :now WHERE series_id = :seriesId")
+    protected abstract suspend fun stopSeries(seriesId: String, now: Long)
+
+    /** Veja [com.luizfb.myapplication.finance.domain.FinanceRepository.replaceMonthlyEntries]. */
+    @Transaction
+    open suspend fun replace(replaced: MonthlyEntryRecord?, rows: List<MonthlyEntryRecord>, now: Long) {
+        when {
+            replaced == null -> Unit
+            replaced.isRecurring -> {
+                deleteSeriesFrom(replaced.seriesId, replaced.month)
+                stopSeries(replaced.seriesId, now)
+            }
+            else -> deleteById(replaced.id)
+        }
+        if (rows.isNotEmpty()) insert(rows)
+    }
+}

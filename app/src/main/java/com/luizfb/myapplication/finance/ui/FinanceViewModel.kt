@@ -9,10 +9,14 @@ import com.luizfb.myapplication.finance.domain.MoneyParser
 import com.luizfb.myapplication.finance.domain.model.AmountMode
 import com.luizfb.myapplication.finance.domain.model.ExpenseDraft
 import com.luizfb.myapplication.finance.domain.model.FinancialEntity
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntryDraft
 import com.luizfb.myapplication.finance.domain.usecase.CreateOrUpdateExpenseUseCase
 import com.luizfb.myapplication.finance.domain.usecase.ExpenseError
 import com.luizfb.myapplication.finance.domain.usecase.GenerateFutureInstallmentsUseCase
+import com.luizfb.myapplication.finance.domain.usecase.MonthlyEntryError
 import com.luizfb.myapplication.finance.domain.usecase.MonthlySummary
+import com.luizfb.myapplication.finance.domain.usecase.SaveMonthlyEntryResult
+import com.luizfb.myapplication.finance.domain.usecase.SaveMonthlyEntryUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SaveEntityResult
 import com.luizfb.myapplication.finance.domain.usecase.SaveExpenseResult
 import com.luizfb.myapplication.finance.domain.usecase.SaveFinancialEntityUseCase
@@ -52,6 +56,7 @@ class FinanceViewModel(
         val expenseEditor: ExpenseEditorState? = null,
         val entitiesSheetVisible: Boolean = false,
         val entityEditor: EntityEditorState? = null,
+        val entryEditor: MonthlyEntryEditorState? = null,
         val message: FinanceMessage? = null,
     )
 
@@ -77,6 +82,7 @@ class FinanceViewModel(
             expenseEditor = forms.expenseEditor,
             entitiesSheetVisible = forms.entitiesSheetVisible,
             entityEditor = forms.entityEditor,
+            entryEditor = forms.entryEditor,
             message = forms.message,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FinanceUiState(currentMonth, currentMonth))
@@ -84,6 +90,8 @@ class FinanceViewModel(
     init {
         // Consolida faturas cujo corte já passou e projeta os ciclos futuros.
         launchSafely { finance.syncInvoiceCycles() }
+        // Mantém salários e outros lançamentos recorrentes projetados à frente.
+        launchSafely { finance.extendRecurringEntries() }
     }
 
     fun onIntent(intent: FinanceIntent) {
@@ -118,6 +126,31 @@ class FinanceViewModel(
             FinanceIntent.CancelDeleteExpense -> updateEditor { it.copy(confirmDelete = false) }
             FinanceIntent.ConfirmDeleteExpense -> deleteExpense()
             FinanceIntent.DismissExpenseEditor -> forms.update { it.copy(expenseEditor = null) }
+
+            is FinanceIntent.NewEntry -> forms.update {
+                it.copy(entryEditor = withDerived(MonthlyEntryEditorState(kind = intent.kind, month = month.value)))
+            }
+            is FinanceIntent.EditEntry -> forms.update {
+                val entry = intent.entry
+                val editor = MonthlyEntryEditorState(
+                    editing = entry,
+                    kind = entry.kind,
+                    description = entry.description,
+                    amountText = formatPlainAmount(entry.amountCents),
+                    month = entry.month,
+                    repeatMonthly = entry.isRecurring,
+                )
+                it.copy(entryEditor = withDerived(editor))
+            }
+            is FinanceIntent.EntryKindChanged -> updateEntryEditor { it.copy(kind = intent.kind) }
+            is FinanceIntent.EntryDescriptionChanged -> updateEntryEditor { it.copy(description = intent.value.take(MAX_INPUT)) }
+            is FinanceIntent.EntryAmountChanged -> updateEntryEditor { it.copy(amountText = intent.value.take(MAX_AMOUNT_INPUT)) }
+            is FinanceIntent.EntryRepeatChanged -> updateEntryEditor { it.copy(repeatMonthly = intent.repeat) }
+            FinanceIntent.SaveEntry -> saveEntry()
+            FinanceIntent.RequestDeleteEntry -> updateEntryEditor { it.copy(confirmDelete = true) }
+            FinanceIntent.CancelDeleteEntry -> updateEntryEditor { it.copy(confirmDelete = false) }
+            FinanceIntent.ConfirmDeleteEntry -> deleteEntry()
+            FinanceIntent.DismissEntryEditor -> forms.update { it.copy(entryEditor = null) }
 
             FinanceIntent.ShowEntities -> forms.update { it.copy(entitiesSheetVisible = true) }
             FinanceIntent.HideEntities -> forms.update { it.copy(entitiesSheetVisible = false, entityEditor = null) }
@@ -239,6 +272,61 @@ class FinanceViewModel(
         val separator = DecimalFormatSymbols.getInstance().decimalSeparator
         return "${cents / 100}$separator${(cents % 100).toString().padStart(2, '0')}"
     }
+
+    // endregion
+
+    // region Renda e investimento
+
+    private fun saveEntry() {
+        val editor = forms.value.entryEditor ?: return
+        if (editor.saving) return
+        val checked = withDerived(editor).copy(showErrors = true)
+        if (checked.errors.isNotEmpty()) {
+            forms.update { it.copy(entryEditor = checked) }
+            return
+        }
+        forms.update { it.copy(entryEditor = checked.copy(saving = true)) }
+        launchSafely(onError = { updateEntryEditor { it.copy(saving = false) } }) {
+            when (val result = finance.saveMonthlyEntry(checked.toDraft())) {
+                is SaveMonthlyEntryResult.Saved -> forms.update {
+                    it.copy(entryEditor = null, message = FinanceMessage.ENTRY_SAVED)
+                }
+                is SaveMonthlyEntryResult.Invalid -> updateEntryEditor {
+                    it.copy(saving = false, errors = result.errors, showErrors = true)
+                }
+            }
+        }
+    }
+
+    private fun deleteEntry() {
+        val entry = forms.value.entryEditor?.editing ?: return
+        launchSafely {
+            finance.deleteMonthlyEntry(entry)
+            forms.update { it.copy(entryEditor = null, message = FinanceMessage.ENTRY_DELETED) }
+        }
+    }
+
+    private fun updateEntryEditor(transform: (MonthlyEntryEditorState) -> MonthlyEntryEditorState) {
+        forms.update { current ->
+            val editor = current.entryEditor ?: return@update current
+            current.copy(entryEditor = withDerived(transform(editor)))
+        }
+    }
+
+    private fun withDerived(editor: MonthlyEntryEditorState): MonthlyEntryEditorState {
+        val errors = SaveMonthlyEntryUseCase.validate(editor.toDraft()).toMutableSet()
+        if (MoneyParser.parseCents(editor.amountText) == null) errors += MonthlyEntryError.AMOUNT_INVALID
+        return editor.copy(errors = errors)
+    }
+
+    private fun MonthlyEntryEditorState.toDraft() = MonthlyEntryDraft(
+        editing = editing,
+        description = description,
+        amountCents = MoneyParser.parseCents(amountText) ?: 0L,
+        kind = kind,
+        month = month,
+        repeatMonthly = repeatMonthly,
+    )
 
     // endregion
 

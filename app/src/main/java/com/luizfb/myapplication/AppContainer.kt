@@ -11,10 +11,13 @@ import com.luizfb.myapplication.finance.domain.model.Expense
 import com.luizfb.myapplication.finance.domain.usecase.CloseInvoiceUseCase
 import com.luizfb.myapplication.finance.domain.usecase.CreateOrUpdateExpenseUseCase
 import com.luizfb.myapplication.finance.domain.usecase.DeleteExpenseUseCase
+import com.luizfb.myapplication.finance.domain.usecase.DeleteMonthlyEntryUseCase
+import com.luizfb.myapplication.finance.domain.usecase.ExtendRecurringEntriesUseCase
 import com.luizfb.myapplication.finance.domain.usecase.GenerateFutureInstallmentsUseCase
 import com.luizfb.myapplication.finance.domain.usecase.GetMonthlyFinancialSummaryUseCase
 import com.luizfb.myapplication.finance.domain.usecase.ObserveFinancialEntitiesUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SaveFinancialEntityUseCase
+import com.luizfb.myapplication.finance.domain.usecase.SaveMonthlyEntryUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SetEntityArchivedUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SetInvoicePaidUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SyncInvoiceCyclesUseCase
@@ -55,6 +58,9 @@ class FinanceModule(context: Context) {
     val closeInvoice by lazy { CloseInvoiceUseCase(repository, syncInvoiceCycles) }
     val saveEntity by lazy { SaveFinancialEntityUseCase(repository, generateInstallments) }
     val setEntityArchived by lazy { SetEntityArchivedUseCase(repository) }
+    val saveMonthlyEntry by lazy { SaveMonthlyEntryUseCase(repository) }
+    val deleteMonthlyEntry by lazy { DeleteMonthlyEntryUseCase(repository) }
+    val extendRecurringEntries by lazy { ExtendRecurringEntriesUseCase(repository) }
     val getInstallmentGroup: suspend (String) -> List<Expense> = { repository.getInstallmentGroup(it) }
 }
 

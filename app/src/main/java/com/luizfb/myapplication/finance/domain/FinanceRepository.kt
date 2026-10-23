@@ -4,6 +4,7 @@ import com.luizfb.myapplication.finance.domain.model.Expense
 import com.luizfb.myapplication.finance.domain.model.ExpenseDetails
 import com.luizfb.myapplication.finance.domain.model.FinancialEntity
 import com.luizfb.myapplication.finance.domain.model.InvoiceCycle
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntry
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.YearMonth
@@ -61,4 +62,20 @@ interface FinanceRepository {
 
     /** Fecha os ciclos abertos cuja data de corte já passou. Retorna quantos foram fechados. */
     suspend fun closeCyclesDueBy(today: LocalDate): Int
+
+    // Rendas e investimentos
+
+    fun observeMonthlyEntries(month: YearMonth): Flow<List<MonthlyEntry>>
+
+    /**
+     * Remove [replaced] (se informado) e insere [entries] — em uma transação. Se
+     * [replaced] é recorrente, a série dele é encerrada ali: os meses seguintes
+     * também saem e ela deixa de ser projetada; os anteriores ficam como histórico.
+     */
+    suspend fun replaceMonthlyEntries(replaced: MonthlyEntry?, entries: List<MonthlyEntry>)
+
+    /** Último lançamento de cada série recorrente ainda ativa. */
+    suspend fun recurringSeriesTails(): List<MonthlyEntry>
+
+    suspend fun insertMonthlyEntries(entries: List<MonthlyEntry>)
 }

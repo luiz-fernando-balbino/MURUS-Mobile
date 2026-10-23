@@ -245,4 +245,34 @@
     <string name="expense_error_person_invalid">Esta persona ya no está disponible.</string>
     <string name="expense_error_installments_invalid">Usa de 1 a 120 cuotas.</string>
     <string name="expense_error_first_installment_invalid">La cuota inicial debe estar dentro del total.</string>
+
+    <!-- Finance: income and investments -->
+    <string name="finance_income">Ingresos</string>
+    <string name="finance_investment">Invertido</string>
+    <string name="finance_balance">Saldo</string>
+    <string name="finance_net">Saldo neto</string>
+    <string name="finance_net_hint">Ingresos − tus gastos − inversión</string>
+    <string name="finance_entries_title">Ingresos e inversiones</string>
+    <string name="finance_add_entry">Agregar</string>
+    <string name="finance_entries_empty">Agrega tu salario y otros ingresos para ver cuánto te queda en el mes.</string>
+    <string name="finance_add_income">Agregar ingreso</string>
+    <string name="finance_add_investment">Agregar inversión</string>
+    <string name="finance_msg_entry_saved">Guardado</string>
+    <string name="finance_msg_entry_deleted">Eliminado</string>
+    <string name="entry_kind_income">Ingreso</string>
+    <string name="entry_kind_investment">Inversión</string>
+    <string name="entry_new_title">Nuevo ingreso o inversión</string>
+    <string name="entry_edit_title">Editar ingreso o inversión</string>
+    <string name="entry_description_income_hint">Ej.: Salario</string>
+    <string name="entry_description_investment_hint">Ej.: Ahorro</string>
+    <string name="entry_repeat">Repetir</string>
+    <string name="entry_repeat_once">Solo este mes</string>
+    <string name="entry_repeat_monthly">Todos los meses</string>
+    <string name="entry_repeat_once_hint">Cuenta solo en este mes.</string>
+    <string name="entry_repeat_monthly_hint">Se registra en este mes y en los próximos 12, y continúa automáticamente.</string>
+    <string name="entry_repeat_stop_hint">Se eliminarán los meses siguientes; los anteriores quedan como están.</string>
+    <string name="entry_delete">Eliminar</string>
+    <string name="entry_delete_confirm_title">¿Eliminar este registro?</string>
+    <string name="entry_delete_confirm_recurring">Se eliminarán este mes y los siguientes. Los meses anteriores quedan como están.</string>
+    <string name="entry_delete_confirm_single">Solo se eliminará el registro de este mes.</string>
 </resources>

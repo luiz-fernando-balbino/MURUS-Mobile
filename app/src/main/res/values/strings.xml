@@ -258,4 +258,36 @@
     <string name="expense_error_installments_invalid">Use 1 to 120 installments.</string>
     <string name="expense_error_first_installment_invalid">The starting installment must be within the total.</string>
     <string name="finance_installment" translatable="false">%1$d/%2$d</string>
+
+    <!-- Finance: income and investments -->
+    <string name="finance_income">Income</string>
+    <string name="finance_investment">Invested</string>
+    <string name="finance_balance">Balance</string>
+    <string name="finance_net">Net balance</string>
+    <string name="finance_net_hint">Income − your expenses − investment</string>
+    <string name="finance_entries_title">Income and investments</string>
+    <string name="finance_add_entry">Add</string>
+    <string name="finance_entries_empty">Add your salary and other income to see how much is left this month.</string>
+    <string name="finance_add_income">Add income</string>
+    <string name="finance_add_investment">Add investment</string>
+    <string name="finance_msg_entry_saved">Saved</string>
+    <string name="finance_msg_entry_deleted">Deleted</string>
+    <string name="entry_kind_income">Income</string>
+    <string name="entry_kind_investment">Investment</string>
+    <string name="entry_new_title">New income or investment</string>
+    <string name="entry_edit_title">Edit income or investment</string>
+    <string name="entry_description_income_hint">e.g. Salary</string>
+    <string name="entry_description_investment_hint">e.g. Savings</string>
+    <string name="entry_repeat">Repeat</string>
+    <string name="entry_repeat_once">This month only</string>
+    <string name="entry_repeat_monthly">Every month</string>
+    <string name="entry_repeat_once_hint">Counts only in this month.</string>
+    <string name="entry_repeat_monthly_hint">Added to this month and the next 12 months, and kept going automatically.</string>
+    <string name="entry_repeat_stop_hint">Following months will be removed; earlier months stay as they are.</string>
+    <string name="entry_delete">Delete</string>
+    <string name="entry_delete_confirm_title">Delete this entry?</string>
+    <string name="entry_delete_confirm_recurring">This month and the following months will be removed. Earlier months stay as they are.</string>
+    <string name="entry_delete_confirm_single">Only this month\'s entry will be removed.</string>
+    <string name="finance_amount_positive" translatable="false">+%1$s</string>
+    <string name="finance_amount_negative" translatable="false">−%1$s</string>
 </resources>

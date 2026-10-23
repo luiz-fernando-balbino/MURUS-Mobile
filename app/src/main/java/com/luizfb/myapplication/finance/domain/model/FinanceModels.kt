@@ -78,6 +78,48 @@ data class ExpenseDetails(
     val person: FinancialEntity?,
 )
 
+/** Tipo de um lançamento mensal fora dos cartões. */
+enum class MonthlyEntryKind {
+    /** Salário e outras rendas: entram no saldo do mês. */
+    INCOME,
+
+    /** Valor guardado/investido no mês: sai do saldo líquido. */
+    INVESTMENT,
+}
+
+/**
+ * Renda ou investimento de um mês. Lançamentos recorrentes ("todo mês") são
+ * materializados à frente, um por mês, todos com o mesmo [seriesId] — como as
+ * parcelas de uma compra.
+ */
+data class MonthlyEntry(
+    val id: Long = 0,
+    val seriesId: String,
+    val description: String,
+    val amountCents: Long,
+    val kind: MonthlyEntryKind,
+    val month: YearMonth,
+    /** `true` enquanto a série continua sendo projetada para os próximos meses. */
+    val isRecurring: Boolean,
+)
+
+/**
+ * Dados de entrada para criar ou editar um lançamento mensal.
+ *
+ * Editar substitui o lançamento [editing] e, se ele for recorrente, também os
+ * meses seguintes da série; os meses anteriores ficam como histórico.
+ *
+ * @property editing lançamento existente sendo editado, ou `null` para criar.
+ */
+data class MonthlyEntryDraft(
+    val editing: MonthlyEntry? = null,
+    val description: String,
+    val amountCents: Long,
+    val kind: MonthlyEntryKind,
+    val month: YearMonth,
+    val repeatMonthly: Boolean = false,
+)
+
 /** Como o valor digitado deve ser interpretado. */
 enum class AmountMode { TOTAL, PER_INSTALLMENT }
 

@@ -5,11 +5,13 @@ import com.luizfb.myapplication.finance.data.local.ExpenseWithParties
 import com.luizfb.myapplication.finance.data.local.FinanceDatabase
 import com.luizfb.myapplication.finance.data.local.FinancialEntityRecord
 import com.luizfb.myapplication.finance.data.local.InvoiceCycleRecord
+import com.luizfb.myapplication.finance.data.local.MonthlyEntryRecord
 import com.luizfb.myapplication.finance.domain.FinanceRepository
 import com.luizfb.myapplication.finance.domain.model.Expense
 import com.luizfb.myapplication.finance.domain.model.ExpenseDetails
 import com.luizfb.myapplication.finance.domain.model.FinancialEntity
 import com.luizfb.myapplication.finance.domain.model.InvoiceCycle
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntry
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +34,7 @@ class RoomFinanceRepository(
 
     private val entityDao = database.entityDao()
     private val ledgerDao = database.ledgerDao()
+    private val monthlyEntryDao = database.monthlyEntryDao()
 
     override fun observeEntities(): Flow<List<FinancialEntity>> = entityDao.observeAll()
         .map { list -> list.map { it.toDomain() } }
@@ -112,6 +115,27 @@ class RoomFinanceRepository(
     override suspend fun closeCyclesDueBy(today: LocalDate): Int = withContext(dispatcher) {
         ledgerDao.closeCyclesDueBy(today)
     }
+
+    override fun observeMonthlyEntries(month: YearMonth): Flow<List<MonthlyEntry>> =
+        monthlyEntryDao.observeMonth(month)
+            .map { list -> list.map { it.toDomain() } }
+            .distinctUntilChanged()
+            .flowOn(dispatcher)
+
+    override suspend fun replaceMonthlyEntries(replaced: MonthlyEntry?, entries: List<MonthlyEntry>) =
+        withContext(dispatcher) {
+            val now = clock()
+            monthlyEntryDao.replace(replaced?.toRecord(now), entries.map { it.toRecord(now) }, now)
+        }
+
+    override suspend fun recurringSeriesTails(): List<MonthlyEntry> = withContext(dispatcher) {
+        monthlyEntryDao.recurringTails().map { it.toDomain() }
+    }
+
+    override suspend fun insertMonthlyEntries(entries: List<MonthlyEntry>) = withContext(dispatcher) {
+        val now = clock()
+        monthlyEntryDao.insert(entries.map { it.toRecord(now) })
+    }
 }
 
 // region Mapeamento Room ↔ domínio
@@ -190,6 +214,28 @@ private fun ExpenseWithParties.toDomain() = ExpenseDetails(
     expense = expense.toDomain(),
     institution = institution.toDomain(),
     person = person?.toDomain(),
+)
+
+private fun MonthlyEntryRecord.toDomain() = MonthlyEntry(
+    id = id,
+    seriesId = seriesId,
+    description = description,
+    amountCents = amountCents,
+    kind = kind,
+    month = month,
+    isRecurring = isRecurring,
+)
+
+private fun MonthlyEntry.toRecord(now: Long) = MonthlyEntryRecord(
+    id = id,
+    seriesId = seriesId,
+    description = description,
+    amountCents = amountCents,
+    kind = kind,
+    month = month,
+    isRecurring = isRecurring,
+    createdAt = now,
+    updatedAt = now,
 )
 
 // endregion

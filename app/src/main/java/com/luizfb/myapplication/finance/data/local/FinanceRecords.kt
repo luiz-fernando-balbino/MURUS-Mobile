@@ -10,6 +10,7 @@ import androidx.room.Relation
 import androidx.room.TypeConverter
 import com.luizfb.myapplication.finance.domain.model.EntityKind
 import com.luizfb.myapplication.finance.domain.model.InvoiceStatus
+import com.luizfb.myapplication.finance.domain.model.MonthlyEntryKind
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -92,6 +93,23 @@ data class ExpenseRecord(
     @ColumnInfo(name = "total_installments") val totalInstallments: Int,
     @ColumnInfo(name = "billing_month") val billingMonth: YearMonth,
     @ColumnInfo(name = "is_paid") val isPaid: Boolean,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+)
+
+/** Renda ou investimento de um mês. Séries recorrentes têm uma linha por mês. */
+@Entity(
+    tableName = "monthly_entries",
+    indices = [Index("month"), Index("series_id")],
+)
+data class MonthlyEntryRecord(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "series_id") val seriesId: String,
+    val description: String,
+    @ColumnInfo(name = "amount_cents") val amountCents: Long,
+    val kind: MonthlyEntryKind,
+    val month: YearMonth,
+    @ColumnInfo(name = "is_recurring") val isRecurring: Boolean,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
 )
