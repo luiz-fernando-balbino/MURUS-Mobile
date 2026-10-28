@@ -1,5 +1,6 @@
 package com.luizfb.myapplication.finance.ui
 
+import com.luizfb.myapplication.ui.components.ShapeSmall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -54,21 +56,24 @@ import com.luizfb.myapplication.finance.ui.components.InvoiceStatusChip
 import com.luizfb.myapplication.finance.ui.components.PaidToggle
 import com.luizfb.myapplication.finance.ui.components.labelRes
 import com.luizfb.myapplication.finance.ui.components.rememberFinanceFormatter
-import com.luizfb.myapplication.ui.components.GlassButton
-import com.luizfb.myapplication.ui.components.GlassShapeLarge
-import com.luizfb.myapplication.ui.components.GlassSurface
+import com.luizfb.myapplication.ui.components.MurusButton
+import com.luizfb.myapplication.ui.components.ShapeLarge
+import com.luizfb.myapplication.ui.components.ShapeMedium
+import com.luizfb.myapplication.ui.components.Panel
 import com.luizfb.myapplication.ui.components.MurusIcons
 import com.luizfb.myapplication.ui.components.SlotIcon
 import com.luizfb.myapplication.ui.components.bottomScrim
-import com.luizfb.myapplication.ui.components.glass
+import com.luizfb.myapplication.ui.components.panel
 import com.luizfb.myapplication.ui.connection.TextAction
-import com.luizfb.myapplication.ui.theme.GlassStrokeLight
-import com.luizfb.myapplication.ui.theme.MurusBlue
+import com.luizfb.myapplication.ui.theme.HairlineStrong
+import com.luizfb.myapplication.ui.theme.FinanceBalance
+import com.luizfb.myapplication.ui.theme.FinanceIncome
+import com.luizfb.myapplication.ui.theme.FinanceInvestment
 import com.luizfb.myapplication.ui.theme.MurusCyan
+import com.luizfb.myapplication.ui.theme.MurusNavy
 import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
 import com.luizfb.myapplication.ui.theme.StatusBad
-import com.luizfb.myapplication.ui.theme.StatusGreat
 import com.luizfb.myapplication.ui.theme.StatusLimited
 import java.time.YearMonth
 
@@ -187,7 +192,7 @@ private fun FinanceScreenContent(
                 .height(contentPadding.calculateBottomPadding() + BUTTON_AREA)
                 .bottomScrim()
         )
-        GlassButton(
+        MurusButton(
             text = stringResource(R.string.finance_add_expense),
             onClick = { onIntent(FinanceIntent.NewExpense) },
             iconRes = MurusIcons.ActionAddExpense,
@@ -201,7 +206,14 @@ private fun FinanceScreenContent(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = contentPadding.calculateBottomPadding() + BUTTON_AREA),
-        )
+        ) { data ->
+            Snackbar(
+                snackbarData = data,
+                shape = ShapeMedium,
+                containerColor = MurusNavy,
+                contentColor = MurusOnDark,
+            )
+        }
     }
 
     state.expenseEditor?.let { editor ->
@@ -249,7 +261,7 @@ private fun MonthSelector(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glass(shape = CircleShape)
+            .panel(shape = ShapeSmall)
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -293,7 +305,7 @@ private fun MonthArrow(symbol: String, label: String, onClick: () -> Unit) {
 
 @Composable
 private fun SummaryCard(summary: MonthlySummary, formatter: FinanceFormatter) {
-    GlassSurface(Modifier.fillMaxWidth(), shape = GlassShapeLarge, tint = MurusBlue) {
+    Panel(Modifier.fillMaxWidth(), shape = ShapeLarge) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 stringResource(R.string.finance_total_month),
@@ -315,16 +327,21 @@ private fun SummaryCard(summary: MonthlySummary, formatter: FinanceFormatter) {
                 Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(GlassStrokeLight)
+                    .background(HairlineStrong)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                SummaryValue(R.string.finance_income, formatter.money(summary.incomeCents), Modifier.weight(1f))
-                SummaryValue(R.string.finance_investment, formatter.money(summary.investmentCents), Modifier.weight(1f))
+                SummaryValue(R.string.finance_income, formatter.money(summary.incomeCents), Modifier.weight(1f), FinanceIncome)
+                SummaryValue(
+                    R.string.finance_investment,
+                    formatter.money(summary.investmentCents),
+                    Modifier.weight(1f),
+                    FinanceInvestment,
+                )
                 SummaryValue(
                     label = R.string.finance_balance,
                     value = formatter.money(summary.balanceCents),
                     modifier = Modifier.weight(1f),
-                    color = if (summary.balanceCents < 0) StatusBad else MurusOnDark,
+                    color = if (summary.balanceCents < 0) StatusBad else FinanceBalance,
                 )
             }
             Row(verticalAlignment = Alignment.Bottom) {
@@ -343,7 +360,7 @@ private fun SummaryCard(summary: MonthlySummary, formatter: FinanceFormatter) {
                 Text(
                     formatter.money(summary.netCents),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = if (summary.netCents < 0) StatusBad else StatusGreat,
+                    color = if (summary.netCents < 0) StatusBad else MurusOnDark,
                     maxLines = 1,
                 )
             }
@@ -382,7 +399,7 @@ private fun EntriesTitle(onAdd: () -> Unit) {
 
 @Composable
 private fun EntriesEmpty(onIntent: (FinanceIntent) -> Unit) {
-    GlassSurface(Modifier.fillMaxWidth()) {
+    Panel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 stringResource(R.string.finance_entries_empty),
@@ -407,7 +424,7 @@ private fun EntryRow(entry: MonthlyEntry, formatter: FinanceFormatter, onIntent:
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glass()
+            .panel()
             .clickable { onIntent(FinanceIntent.EditEntry(entry)) }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -438,7 +455,7 @@ private fun EntryRow(entry: MonthlyEntry, formatter: FinanceFormatter, onIntent:
                 formatter.money(entry.amountCents),
             ),
             style = MaterialTheme.typography.titleMedium,
-            color = if (isIncome) StatusGreat else MurusOnDark,
+            color = if (isIncome) FinanceIncome else FinanceInvestment,
         )
     }
 }
@@ -450,11 +467,11 @@ private fun InstitutionHeader(
     onIntent: (FinanceIntent) -> Unit,
 ) {
     val institution = summary.institution
-    GlassSurface(
+    Panel(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 10.dp),
-        shape = GlassShapeLarge,
+        shape = ShapeLarge,
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -524,7 +541,7 @@ private fun ExpenseRow(details: ExpenseDetails, formatter: FinanceFormatter, onI
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glass()
+            .panel()
             .clickable { onIntent(FinanceIntent.EditExpense(expense.installmentGroupId)) }
             .padding(end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -585,7 +602,7 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun PersonRow(person: PersonSummary, formatter: FinanceFormatter) {
-    GlassSurface(Modifier.fillMaxWidth()) {
+    Panel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -614,7 +631,7 @@ private fun PersonRow(person: PersonSummary, formatter: FinanceFormatter) {
 
 @Composable
 private fun EmptyState() {
-    GlassSurface(Modifier.fillMaxWidth(), shape = GlassShapeLarge) {
+    Panel(Modifier.fillMaxWidth(), shape = ShapeLarge) {
         Column(
             Modifier
                 .fillMaxWidth()

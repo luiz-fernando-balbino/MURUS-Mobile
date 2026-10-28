@@ -56,7 +56,7 @@ object SpeedFormat {
 fun Modifier.bottomScrim(): Modifier = this.background(
     Brush.verticalGradient(
         0f to Color.Transparent,
-        0.45f to MurusBlack.copy(alpha = 0.85f),
+        0.2f to MurusBlack,
         1f to MurusBlack,
     )
 )

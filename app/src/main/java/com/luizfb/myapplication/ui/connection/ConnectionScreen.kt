@@ -35,9 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,19 +52,20 @@ import com.luizfb.myapplication.data.SpeedUnit
 import com.luizfb.myapplication.network.NetworkStatus
 import com.luizfb.myapplication.network.NetworkType
 import com.luizfb.myapplication.speedtest.TestPhase
-import com.luizfb.myapplication.ui.components.GlassBackground
-import com.luizfb.myapplication.ui.components.GlassButton
-import com.luizfb.myapplication.ui.components.GlassButtonStyle
-import com.luizfb.myapplication.ui.components.GlassShapeLarge
-import com.luizfb.myapplication.ui.components.GlassSurface
+import com.luizfb.myapplication.ui.components.AppBackground
+import com.luizfb.myapplication.ui.components.MurusButton
+import com.luizfb.myapplication.ui.components.MurusButtonStyle
+import com.luizfb.myapplication.ui.components.ShapeLarge
+import com.luizfb.myapplication.ui.components.Panel
 import com.luizfb.myapplication.ui.components.MurusIcons
 import com.luizfb.myapplication.ui.components.SlotIcon
 import com.luizfb.myapplication.ui.components.SpeedFormat
 import com.luizfb.myapplication.ui.components.bottomScrim
 import com.luizfb.myapplication.ui.components.Speedometer
 import com.luizfb.myapplication.ui.components.currentLocale
-import com.luizfb.myapplication.ui.components.glass
+import com.luizfb.myapplication.ui.components.panel
 import com.luizfb.myapplication.ui.components.labelRes
+import com.luizfb.myapplication.ui.theme.Hairline
 import com.luizfb.myapplication.ui.theme.MurusBlue
 import com.luizfb.myapplication.ui.theme.MurusCyan
 import com.luizfb.myapplication.ui.theme.MurusOnDark
@@ -201,7 +200,7 @@ private fun NetworkHeader(
     hasLocationPermission: Boolean,
     onRequestLocation: () -> Unit,
 ) {
-    GlassSurface(modifier = Modifier.fillMaxWidth(), shape = GlassShapeLarge) {
+    Panel(modifier = Modifier.fillMaxWidth(), shape = ShapeLarge) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SlotIcon(MurusIcons.Wifi, tint = MurusCyan, modifier = Modifier.padding(end = 10.dp))
@@ -281,7 +280,6 @@ private fun StatusDot(connected: Boolean) {
         Modifier
             .size(10.dp)
             .drawBehind {
-                drawCircle(color.copy(alpha = 0.3f), radius = size.minDimension)
                 drawCircle(color)
             }
     )
@@ -313,15 +311,10 @@ private fun PhaseIndicator(test: TestState) {
         Box(
             Modifier
                 .padding(top = 8.dp)
-                .size(width = 140.dp, height = 3.dp)
+                .size(width = 140.dp, height = 2.dp)
                 .drawBehind {
-                    val radius = CornerRadius(size.height)
-                    drawRoundRect(Color.White.copy(alpha = if (test.running) 0.1f else 0f), cornerRadius = radius)
-                    drawRoundRect(
-                        brush = Brush.horizontalGradient(listOf(MurusBlue, MurusCyan)),
-                        size = Size(size.width * progress, size.height),
-                        cornerRadius = radius,
-                    )
+                    if (test.running) drawRect(Hairline)
+                    drawRect(MurusBlue, size = Size(size.width * progress, size.height))
                 }
         )
     }
@@ -396,7 +389,7 @@ private fun MetricCard(
 ) {
     Column(
         modifier = modifier
-            .glass(tint = if (active) MurusBlue else Color.Transparent, strong = active)
+            .panel(accent = if (active) MurusBlue else Color.Transparent)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -432,15 +425,15 @@ private fun TestButton(
     modifier: Modifier = Modifier,
 ) {
     if (test.running) {
-        GlassButton(
+        MurusButton(
             text = stringResource(R.string.action_cancel),
             onClick = onCancel,
             iconRes = MurusIcons.ActionCancel,
-            style = GlassButtonStyle.SECONDARY,
+            style = MurusButtonStyle.SECONDARY,
             modifier = modifier.widthIn(min = 180.dp),
         )
     } else {
-        GlassButton(
+        MurusButton(
             text = stringResource(if (test.result != null) R.string.action_test_again else R.string.action_test),
             onClick = onStart,
             iconRes = MurusIcons.ActionTest,
@@ -461,7 +454,7 @@ private fun ErrorCard(error: TestError, onRetry: () -> Unit, onDismiss: () -> Un
         TestError.NETWORK_CHANGED -> R.string.error_network_changed_title to R.string.error_network_changed_message
         TestError.UNKNOWN -> R.string.error_unknown_title to R.string.error_unknown_message
     }
-    GlassSurface(modifier = Modifier.fillMaxWidth(), tint = StatusBad) {
+    Panel(modifier = Modifier.fillMaxWidth(), accent = StatusBad) {
         Column(Modifier.padding(18.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = StatusBad)
             Text(
@@ -502,7 +495,7 @@ internal fun TextAction(text: String, color: Color, onClick: () -> Unit) {
 @Composable
 private fun ConnectionScreenPreview() {
     MurusTheme {
-        GlassBackground {
+        AppBackground {
             ConnectionScreenContent(
                 state = ConnectionUiState(
                     network = NetworkStatus(NetworkType.WIFI, networkId = 1, ssid = "MURUS_5G", hasInternet = true),

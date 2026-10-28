@@ -7,24 +7,23 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -45,17 +44,16 @@ import com.luizfb.myapplication.R
 import com.luizfb.myapplication.appContainer
 import com.luizfb.myapplication.finance.ui.FinanceScreen
 import com.luizfb.myapplication.finance.ui.FinanceViewModel
-import com.luizfb.myapplication.ui.components.GlassBackground
+import com.luizfb.myapplication.ui.components.AppBackground
 import com.luizfb.myapplication.ui.components.MurusIcons
 import com.luizfb.myapplication.ui.components.SlotIcon
-import com.luizfb.myapplication.ui.components.bottomScrim
-import com.luizfb.myapplication.ui.components.glass
 import com.luizfb.myapplication.ui.connection.ConnectionScreen
 import com.luizfb.myapplication.ui.connection.ConnectionViewModel
 import com.luizfb.myapplication.ui.connection.ConnectionViewModelFactory
 import com.luizfb.myapplication.ui.settings.SettingsScreen
 import com.luizfb.myapplication.ui.settings.SettingsViewModel
 import com.luizfb.myapplication.ui.settings.SettingsViewModelFactory
+import com.luizfb.myapplication.ui.theme.Hairline
 import com.luizfb.myapplication.ui.theme.MurusBlack
 import com.luizfb.myapplication.ui.theme.MurusBlue
 import com.luizfb.myapplication.ui.theme.MurusOnDark
@@ -68,8 +66,7 @@ enum class TopLevelDestination(@param:StringRes val label: Int, @param:DrawableR
     SETTINGS(R.string.nav_settings, MurusIcons.NavSettings),
 }
 
-private val NAV_BAR_HEIGHT = 64.dp
-private val NAV_BAR_MARGIN = 12.dp
+private val NAV_BAR_HEIGHT = 60.dp
 
 @Composable
 fun MurusApp() {
@@ -81,9 +78,9 @@ fun MurusApp() {
     val settingsViewModel: SettingsViewModel = viewModel(factory = SettingsViewModelFactory(container))
 
     val navInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    val contentPadding = PaddingValues(bottom = navInset + NAV_BAR_HEIGHT + NAV_BAR_MARGIN * 2)
+    val contentPadding = PaddingValues(bottom = navInset + NAV_BAR_HEIGHT)
 
-    GlassBackground {
+    AppBackground {
         AnimatedContent(
             targetState = destination,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -106,66 +103,73 @@ fun MurusApp() {
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(MurusBlack.copy(alpha = 0.8f))
+                .background(MurusBlack)
         )
 
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(contentPadding.calculateBottomPadding())
-                .bottomScrim()
-        )
-
-        GlassBottomBar(
+        BottomBar(
             current = destination,
             onSelect = { destination = it },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = NAV_BAR_MARGIN),
+            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
 }
 
+/** Barra inferior plana, encaixada na base da tela, com indicador azul na aba ativa. */
 @Composable
-private fun GlassBottomBar(
+private fun BottomBar(
     current: TopLevelDestination,
     onSelect: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    Column(
         modifier = modifier
-            .widthIn(max = 420.dp)
-            .heightIn(min = NAV_BAR_HEIGHT)
-            .glass(shape = CircleShape, strong = true)
-            .padding(6.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .fillMaxWidth()
+            .background(MurusBlack)
+            .navigationBarsPadding(),
     ) {
-        TopLevelDestination.entries.forEach { item ->
-            val selected = item == current
-            val textColor by animateColorAsState(if (selected) MurusOnDark else MurusOnDarkMuted, label = "navText")
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = NAV_BAR_HEIGHT - 12.dp)
-                    .then(
-                        if (selected) Modifier.glass(shape = CircleShape, tint = MurusBlue, strong = true)
-                        else Modifier.clip(CircleShape)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Hairline)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(NAV_BAR_HEIGHT - 1.dp)
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TopLevelDestination.entries.forEach { item ->
+                val selected = item == current
+                val textColor by animateColorAsState(if (selected) MurusOnDark else MurusOnDarkMuted, label = "navText")
+                val indicator by animateColorAsState(if (selected) MurusBlue else Color.Transparent, label = "navIndicator")
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(item) }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier
+                            .width(32.dp)
+                            .height(2.dp)
+                            .background(indicator)
                     )
-                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(item) }),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SlotIcon(item.icon, tint = textColor)
-                    Text(
-                        text = stringResource(item.label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = textColor,
-                        maxLines = 1,
-                    )
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SlotIcon(item.icon, tint = textColor)
+                        Text(
+                            text = stringResource(item.label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = textColor,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.luizfb.myapplication.ui.settings
 
+import com.luizfb.myapplication.ui.components.ShapeSmall
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -50,16 +50,16 @@ import com.luizfb.myapplication.data.GaugeScale
 import com.luizfb.myapplication.data.SpeedUnit
 import com.luizfb.myapplication.locale.AppLanguage
 import com.luizfb.myapplication.network.ConnectionResult
-import com.luizfb.myapplication.ui.components.GlassBackground
-import com.luizfb.myapplication.ui.components.GlassButton
-import com.luizfb.myapplication.ui.components.GlassButtonStyle
-import com.luizfb.myapplication.ui.components.GlassShapeLarge
-import com.luizfb.myapplication.ui.components.GlassSurface
+import com.luizfb.myapplication.ui.components.AppBackground
+import com.luizfb.myapplication.ui.components.MurusButton
+import com.luizfb.myapplication.ui.components.MurusButtonStyle
+import com.luizfb.myapplication.ui.components.ShapeLarge
+import com.luizfb.myapplication.ui.components.Panel
 import com.luizfb.myapplication.ui.components.MurusIcons
 import com.luizfb.myapplication.ui.components.SlotIcon
-import com.luizfb.myapplication.ui.components.glass
+import com.luizfb.myapplication.ui.components.panel
 import com.luizfb.myapplication.ui.components.labelRes
-import com.luizfb.myapplication.ui.theme.GlassStrokeLight
+import com.luizfb.myapplication.ui.theme.HairlineStrong
 import com.luizfb.myapplication.ui.theme.MurusBlue
 import com.luizfb.myapplication.ui.theme.MurusCyan
 import com.luizfb.myapplication.ui.theme.MurusOnDark
@@ -193,7 +193,7 @@ private fun SettingsSection(
     @DrawableRes iconRes: Int?,
     content: @Composable () -> Unit,
 ) {
-    GlassSurface(modifier = Modifier.fillMaxWidth(), shape = GlassShapeLarge) {
+    Panel(modifier = Modifier.fillMaxWidth(), shape = ShapeLarge) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SlotIcon(iconRes, tint = MurusCyan, modifier = Modifier.padding(end = 10.dp))
@@ -227,11 +227,8 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
             Modifier
                 .size(20.dp)
                 .drawBehind {
-                    drawCircle(GlassStrokeLight, style = Stroke(1.5.dp.toPx()))
-                    if (selected) {
-                        drawCircle(MurusCyan.copy(alpha = 0.25f), radius = size.minDimension / 2f)
-                        drawCircle(MurusCyan, radius = size.minDimension / 4f)
-                    }
+                    drawCircle(if (selected) MurusBlue else HairlineStrong, style = Stroke(1.5.dp.toPx()))
+                    if (selected) drawCircle(MurusBlue, radius = size.minDimension / 4f)
                 }
         )
         Text(
@@ -243,7 +240,7 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Seletor em pílula de vidro; a opção ativa ganha o vidro azul. */
+/** Seletor segmentado; a opção ativa ganha contorno e fundo azul discretos. */
 @Composable
 private fun <T> SegmentedOptions(
     options: List<T>,
@@ -254,7 +251,7 @@ private fun <T> SegmentedOptions(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glass(shape = CircleShape)
+            .panel(shape = ShapeSmall)
             .padding(4.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -266,8 +263,8 @@ private fun <T> SegmentedOptions(
                     .weight(1f)
                     .heightIn(min = 44.dp)
                     .then(
-                        if (isSelected) Modifier.glass(shape = CircleShape, tint = MurusBlue, strong = true)
-                        else Modifier.clip(CircleShape)
+                        if (isSelected) Modifier.panel(shape = ShapeSmall, accent = MurusBlue)
+                        else Modifier.clip(ShapeSmall)
                     )
                     .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) }),
                 contentAlignment = Alignment.Center,
@@ -301,7 +298,7 @@ private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit,
         keyboardActions = KeyboardActions(onDone = { onTest() }),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MurusCyan,
-            unfocusedBorderColor = GlassStrokeLight,
+            unfocusedBorderColor = HairlineStrong,
             focusedLabelColor = MurusCyan,
             cursorColor = MurusCyan,
             focusedContainerColor = Color.Transparent,
@@ -311,10 +308,10 @@ private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit,
     )
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        GlassButton(
+        MurusButton(
             text = stringResource(R.string.server_test),
             onClick = onTest,
-            style = GlassButtonStyle.SECONDARY,
+            style = MurusButtonStyle.SECONDARY,
             enabled = state.serverUrl.isNotBlank() && state.serverStatus != ServerStatus.Testing,
         )
         if (state.serverStatus == ServerStatus.Testing) {
@@ -339,7 +336,7 @@ private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit,
 @Composable
 private fun SettingsScreenPreview() {
     MurusTheme {
-        GlassBackground {
+        AppBackground {
             SettingsScreenContent(
                 state = SettingsUiState(),
                 contentPadding = PaddingValues(bottom = 80.dp),

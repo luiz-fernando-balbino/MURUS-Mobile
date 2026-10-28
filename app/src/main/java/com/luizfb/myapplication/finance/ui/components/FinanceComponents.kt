@@ -1,5 +1,6 @@
 package com.luizfb.myapplication.finance.ui.components
 
+import com.luizfb.myapplication.ui.components.ShapeSmall
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,8 +38,8 @@ import com.luizfb.myapplication.R
 import com.luizfb.myapplication.finance.domain.model.EntityKind
 import com.luizfb.myapplication.finance.domain.model.InvoiceStatus
 import com.luizfb.myapplication.finance.domain.model.MonthlyEntryKind
-import com.luizfb.myapplication.ui.components.glass
-import com.luizfb.myapplication.ui.theme.GlassStrokeLight
+import com.luizfb.myapplication.ui.components.panel
+import com.luizfb.myapplication.ui.theme.HairlineStrong
 import com.luizfb.myapplication.ui.theme.MurusBlue
 import com.luizfb.myapplication.ui.theme.MurusCyan
 import com.luizfb.myapplication.ui.theme.MurusOnDark
@@ -47,12 +48,12 @@ import com.luizfb.myapplication.ui.theme.StatusGood
 import com.luizfb.myapplication.ui.theme.StatusGreat
 import com.luizfb.myapplication.ui.theme.StatusLimited
 
-/** Opção de um [GlassChipGroup]. */
+/** Opção de um [ChipGroup]. */
 data class ChipOption<T>(val value: T, val label: String)
 
-/** Grupo de chips de seleção única em vidro, quebrando linha quando necessário. */
+/** Grupo de chips de seleção única, quebrando linha quando necessário. */
 @Composable
-fun <T> GlassChipGroup(
+fun <T> ChipGroup(
     options: List<ChipOption<T>>,
     selected: T,
     onSelect: (T) -> Unit,
@@ -70,12 +71,9 @@ fun <T> GlassChipGroup(
                     .heightIn(min = 40.dp)
                     .then(
                         if (isSelected) {
-                            Modifier
-                                .glass(shape = CircleShape, tint = MurusBlue, strong = true)
-                                .background(MurusBlue.copy(alpha = 0.45f))
-                                .border(1.dp, MurusCyan.copy(alpha = 0.7f), CircleShape)
+                            Modifier.panel(shape = ShapeSmall, accent = MurusBlue)
                         } else {
-                            Modifier.glass(shape = CircleShape)
+                            Modifier.panel(shape = ShapeSmall)
                         }
                     )
                     .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option.value) })
@@ -105,7 +103,7 @@ fun Stepper(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.glass(shape = CircleShape),
+        modifier = modifier.panel(shape = ShapeSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepperButton("−", decreaseLabel, enabled = value > min) { onValueChange(value - 1) }
@@ -146,7 +144,7 @@ fun PaidToggle(
     accessibilityLabel: String,
     modifier: Modifier = Modifier,
 ) {
-    val fill by animateColorAsState(if (paid) MurusCyan else Color.Transparent, label = "paidFill")
+    val fill by animateColorAsState(if (paid) MurusBlue else Color.Transparent, label = "paidFill")
     Box(
         modifier = modifier
             .size(48.dp)
@@ -159,14 +157,14 @@ fun PaidToggle(
             Modifier
                 .size(24.dp)
                 .clip(CircleShape)
-                .border(1.5.dp, if (paid) MurusCyan else GlassStrokeLight, CircleShape)
+                .border(1.5.dp, if (paid) MurusBlue else HairlineStrong, CircleShape)
                 .drawBehind {
                     drawCircle(fill)
                     if (paid) {
                         val w = size.width
                         val stroke = 2.dp.toPx()
-                        drawLine(Color.Black, Offset(w * 0.28f, w * 0.52f), Offset(w * 0.44f, w * 0.68f), stroke, StrokeCap.Round)
-                        drawLine(Color.Black, Offset(w * 0.44f, w * 0.68f), Offset(w * 0.74f, w * 0.34f), stroke, StrokeCap.Round)
+                        drawLine(Color.White, Offset(w * 0.28f, w * 0.52f), Offset(w * 0.44f, w * 0.68f), stroke, StrokeCap.Round)
+                        drawLine(Color.White, Offset(w * 0.44f, w * 0.68f), Offset(w * 0.74f, w * 0.34f), stroke, StrokeCap.Round)
                     }
                 }
         )
@@ -185,7 +183,7 @@ fun InvoiceStatusChip(status: InvoiceStatus, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.labelSmall,
         color = color,
         modifier = modifier
-            .glass(shape = CircleShape, tint = color)
+            .panel(shape = ShapeSmall, accent = color)
             .padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }

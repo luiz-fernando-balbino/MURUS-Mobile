@@ -18,7 +18,7 @@ private val MurusColorScheme = darkColorScheme(
     onSurface = MurusOnDark,
     surfaceVariant = MurusNavy,
     onSurfaceVariant = MurusOnDarkMuted,
-    outline = GlassStrokeLight,
+    outline = HairlineStrong,
     error = StatusBad,
     onError = MurusBlack,
 )

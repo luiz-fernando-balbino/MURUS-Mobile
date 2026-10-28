@@ -28,9 +28,9 @@ import com.luizfb.myapplication.finance.domain.model.MonthlyEntryKind
 import com.luizfb.myapplication.finance.domain.usecase.MonthlyEntryError
 import com.luizfb.myapplication.finance.ui.components.ChipOption
 import com.luizfb.myapplication.finance.ui.components.FinanceFormatter
-import com.luizfb.myapplication.finance.ui.components.GlassChipGroup
+import com.luizfb.myapplication.finance.ui.components.ChipGroup
 import com.luizfb.myapplication.finance.ui.components.labelRes
-import com.luizfb.myapplication.ui.components.GlassButton
+import com.luizfb.myapplication.ui.components.MurusButton
 import com.luizfb.myapplication.ui.components.MurusIcons
 import com.luizfb.myapplication.ui.connection.TextAction
 import com.luizfb.myapplication.ui.theme.MurusCyan
@@ -76,7 +76,7 @@ fun MonthlyEntryEditorSheet(
             )
 
             FieldLabel(stringResource(R.string.entity_kind))
-            GlassChipGroup(
+            ChipGroup(
                 options = MonthlyEntryKind.entries.map { ChipOption(it, stringResource(it.labelRes())) },
                 selected = editor.kind,
                 onSelect = { onIntent(FinanceIntent.EntryKindChanged(it)) },
@@ -108,7 +108,7 @@ fun MonthlyEntryEditorSheet(
             )
 
             FieldLabel(stringResource(R.string.entry_repeat))
-            GlassChipGroup(
+            ChipGroup(
                 options = listOf(
                     ChipOption(false, stringResource(R.string.entry_repeat_once)),
                     ChipOption(true, stringResource(R.string.entry_repeat_monthly)),
@@ -128,7 +128,7 @@ fun MonthlyEntryEditorSheet(
                 color = MurusOnDarkMuted,
             )
 
-            GlassButton(
+            MurusButton(
                 text = stringResource(R.string.action_save),
                 onClick = { onIntent(FinanceIntent.SaveEntry) },
                 iconRes = MurusIcons.ActionSave,

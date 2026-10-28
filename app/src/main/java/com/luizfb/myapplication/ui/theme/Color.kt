@@ -2,29 +2,40 @@ package com.luizfb.myapplication.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Base preta
-val MurusBlack = Color(0xFF020409)
-val MurusNight = Color(0xFF060B18)
-val MurusNavy = Color(0xFF0B1630)
+// Estilo minimalista executivo: fundo preto, superfícies planas com borda fina
+// e o azul como única cor de destaque. Cores de estado só onde há significado.
 
-// Azuis da marca
-val MurusBlue = Color(0xFF2F7BFF)
-val MurusBlueDeep = Color(0xFF1546C8)
-val MurusCyan = Color(0xFF3FD0FF)
-val MurusIce = Color(0xFFBFE6FF)
+// Base preta
+val MurusBlack = Color(0xFF000000)
+val MurusNight = Color(0xFF0B0D11)
+val MurusNavy = Color(0xFF12151B)
+
+// Azul de destaque
+val MurusBlue = Color(0xFF2F6BFF)
+val MurusBlueDeep = Color(0xFF1F4FD1)
+/** Azul mais claro para texto e ícones de destaque sobre o preto (contraste AA). */
+val MurusCyan = Color(0xFF5B93FF)
+val MurusIce = Color(0xFFDCE6FF)
 
 // Texto
-val MurusOnDark = Color(0xFFF2F6FF)
-val MurusOnDarkMuted = Color(0xFF8E9BB8)
+val MurusOnDark = Color(0xFFF2F4F8)
+val MurusOnDarkMuted = Color(0xFF8A93A6)
 
-// Vidro: preenchimento e bordas translúcidas sobre o fundo escuro
-val GlassFill = Color(0x14FFFFFF)
-val GlassFillStrong = Color(0x24FFFFFF)
-val GlassStrokeLight = Color(0x40FFFFFF)
-val GlassStrokeDark = Color(0x0AFFFFFF)
+// Superfícies e bordas
+val SurfaceColor = Color(0xFF0B0D11)
+val Hairline = Color(0xFF1E222A)
+val HairlineStrong = Color(0xFF2B313C)
 
-// Estados (usados com moderação, só onde o significado importa)
-val StatusGreat = Color(0xFF3FD0FF)
-val StatusGood = Color(0xFF5B9CFF)
-val StatusLimited = Color(0xFFFFC857)
-val StatusBad = Color(0xFFFF6B6B)
+// Estados
+val StatusGreat = Color(0xFF2FBF71)
+val StatusGood = Color(0xFF5B93FF)
+val StatusLimited = Color(0xFFE0A84A)
+val StatusBad = Color(0xFFE5555F)
+
+// Finanças
+/** Renda: verde escuro. */
+val FinanceIncome = Color(0xFF23955E)
+/** Investido: azul. */
+val FinanceInvestment = Color(0xFF4C86FF)
+/** Renda final: verde. */
+val FinanceBalance = Color(0xFF3DD68C)

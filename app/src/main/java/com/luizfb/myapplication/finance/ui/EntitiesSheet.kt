@@ -33,11 +33,11 @@ import com.luizfb.myapplication.finance.domain.model.EntityKind
 import com.luizfb.myapplication.finance.domain.model.FinancialEntity
 import com.luizfb.myapplication.finance.domain.usecase.EntityError
 import com.luizfb.myapplication.finance.ui.components.ChipOption
-import com.luizfb.myapplication.finance.ui.components.GlassChipGroup
+import com.luizfb.myapplication.finance.ui.components.ChipGroup
 import com.luizfb.myapplication.finance.ui.components.labelRes
-import com.luizfb.myapplication.ui.components.GlassButton
-import com.luizfb.myapplication.ui.components.GlassButtonStyle
-import com.luizfb.myapplication.ui.components.glass
+import com.luizfb.myapplication.ui.components.MurusButton
+import com.luizfb.myapplication.ui.components.MurusButtonStyle
+import com.luizfb.myapplication.ui.components.panel
 import com.luizfb.myapplication.ui.connection.TextAction
 import com.luizfb.myapplication.ui.theme.MurusCyan
 import com.luizfb.myapplication.ui.theme.MurusNight
@@ -92,7 +92,7 @@ private fun EntityRow(entity: FinancialEntity, onIntent: (FinanceIntent) -> Unit
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glass()
+            .panel()
             .clickable { onIntent(FinanceIntent.EditEntity(entity)) }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -148,7 +148,7 @@ private fun EntityEditor(editor: EntityEditorState, onIntent: (FinanceIntent) ->
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
         )
         FieldLabel(stringResource(R.string.entity_kind))
-        GlassChipGroup(
+        ChipGroup(
             options = EntityKind.entries.map { ChipOption(it, stringResource(it.labelRes())) },
             selected = editor.kind,
             onSelect = { onIntent(FinanceIntent.EntityKindChanged(it)) },
@@ -186,15 +186,15 @@ private fun EntityEditor(editor: EntityEditorState, onIntent: (FinanceIntent) ->
             Text(stringResource(R.string.entity_closing_day_hint), style = MaterialTheme.typography.bodyMedium, color = MurusOnDarkMuted)
             if (EntityError.SAME_DAYS in errors) ErrorText(stringResource(R.string.entity_error_same_days))
         }
-        GlassButton(
+        MurusButton(
             text = stringResource(R.string.action_save),
             onClick = { onIntent(FinanceIntent.SaveEntity) },
             modifier = Modifier.fillMaxWidth(),
         )
-        GlassButton(
+        MurusButton(
             text = stringResource(R.string.action_back),
             onClick = { onIntent(FinanceIntent.DismissEntityEditor) },
-            style = GlassButtonStyle.SECONDARY,
+            style = MurusButtonStyle.SECONDARY,
             modifier = Modifier.fillMaxWidth(),
         )
     }

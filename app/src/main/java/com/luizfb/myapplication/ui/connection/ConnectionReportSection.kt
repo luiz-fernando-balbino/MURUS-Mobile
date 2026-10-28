@@ -1,5 +1,6 @@
 package com.luizfb.myapplication.ui.connection
 
+import com.luizfb.myapplication.ui.components.ShapeSmall
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,10 +32,10 @@ import com.luizfb.myapplication.speedtest.Insight
 import com.luizfb.myapplication.speedtest.Quality
 import com.luizfb.myapplication.speedtest.SpeedTestResult
 import com.luizfb.myapplication.speedtest.Suitability
-import com.luizfb.myapplication.ui.components.GlassShapeLarge
-import com.luizfb.myapplication.ui.components.GlassSurface
+import com.luizfb.myapplication.ui.components.ShapeLarge
+import com.luizfb.myapplication.ui.components.Panel
 import com.luizfb.myapplication.ui.components.SpeedFormat
-import com.luizfb.myapplication.ui.components.glass
+import com.luizfb.myapplication.ui.components.panel
 import com.luizfb.myapplication.ui.components.labelRes
 import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
@@ -62,7 +63,7 @@ fun ConnectionReportSection(
         QualityCard(report, result, unit, locale)
 
         SectionTitle(R.string.report_activities_title)
-        GlassSurface(Modifier.fillMaxWidth()) {
+        Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 6.dp)) {
                 report.activities.forEach { verdict ->
                     ActivityRow(verdict.activity, verdict.suitability)
@@ -74,7 +75,7 @@ fun ConnectionReportSection(
         report.insights.forEach { InsightCard(it) }
 
         SectionTitle(R.string.report_glossary_title)
-        GlassSurface(Modifier.fillMaxWidth()) {
+        Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlossaryItem(R.string.metric_download, R.string.glossary_download)
                 GlossaryItem(R.string.metric_upload, R.string.glossary_upload)
@@ -108,7 +109,7 @@ private fun QualityCard(report: ConnectionReport, result: SpeedTestResult, unit:
         Quality.FAIR -> Triple(R.string.quality_fair_title, R.string.quality_fair_desc, StatusLimited)
         Quality.POOR -> Triple(R.string.quality_poor_title, R.string.quality_poor_desc, StatusBad)
     }
-    GlassSurface(Modifier.fillMaxWidth(), shape = GlassShapeLarge, tint = color) {
+    Panel(Modifier.fillMaxWidth(), shape = ShapeLarge, accent = color) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             QualityMeter(report.quality, color)
             Text(stringResource(titleRes), style = MaterialTheme.typography.headlineSmall, color = color)
@@ -209,7 +210,7 @@ private fun ActivityRow(activity: Activity, suitability: Suitability) {
             style = MaterialTheme.typography.labelSmall,
             color = color,
             modifier = Modifier
-                .glass(shape = CircleShape, tint = color)
+                .panel(shape = ShapeSmall, accent = color)
                 .padding(horizontal = 10.dp, vertical = 5.dp),
         )
     }
@@ -226,7 +227,7 @@ private fun InsightCard(insight: Insight) {
         Insight.ALL_GOOD -> R.string.insight_all_good_title to R.string.insight_all_good_desc
     }
     val color = if (insight == Insight.ALL_GOOD) StatusGreat else StatusLimited
-    GlassSurface(Modifier.fillMaxWidth()) {
+    Panel(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp)) {
             Box(
                 Modifier

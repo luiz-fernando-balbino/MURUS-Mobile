@@ -43,12 +43,12 @@ import com.luizfb.myapplication.finance.domain.usecase.CreateOrUpdateExpenseUseC
 import com.luizfb.myapplication.finance.domain.usecase.ExpenseError
 import com.luizfb.myapplication.finance.ui.components.ChipOption
 import com.luizfb.myapplication.finance.ui.components.FinanceFormatter
-import com.luizfb.myapplication.finance.ui.components.GlassChipGroup
+import com.luizfb.myapplication.finance.ui.components.ChipGroup
 import com.luizfb.myapplication.finance.ui.components.Stepper
-import com.luizfb.myapplication.ui.components.GlassButton
+import com.luizfb.myapplication.ui.components.MurusButton
 import com.luizfb.myapplication.ui.components.MurusIcons
 import com.luizfb.myapplication.ui.connection.TextAction
-import com.luizfb.myapplication.ui.theme.GlassStrokeLight
+import com.luizfb.myapplication.ui.theme.HairlineStrong
 import com.luizfb.myapplication.ui.theme.MurusCyan
 import com.luizfb.myapplication.ui.theme.MurusNight
 import com.luizfb.myapplication.ui.theme.MurusOnDark
@@ -100,7 +100,7 @@ fun ExpenseEditorSheet(
             )
 
             FieldLabel(stringResource(R.string.editor_amount))
-            GlassChipGroup(
+            ChipGroup(
                 options = listOf(
                     ChipOption(AmountMode.TOTAL, stringResource(R.string.editor_amount_total)),
                     ChipOption(AmountMode.PER_INSTALLMENT, stringResource(R.string.editor_amount_installment)),
@@ -138,7 +138,7 @@ fun ExpenseEditorSheet(
             if (payers.isEmpty()) {
                 ErrorText(stringResource(R.string.editor_no_payers))
             } else {
-                GlassChipGroup(
+                ChipGroup(
                     options = payers.map { ChipOption<Long?>(it.id, it.name) },
                     selected = editor.institutionId,
                     onSelect = { id -> id?.let { onIntent(FinanceIntent.InstitutionChanged(it)) } },
@@ -148,7 +148,7 @@ fun ExpenseEditorSheet(
                 ?.let { ErrorText(it) }
 
             FieldLabel(stringResource(R.string.editor_responsible))
-            GlassChipGroup(
+            ChipGroup(
                 options = listOf(ChipOption<Long?>(null, stringResource(R.string.finance_owner_you))) +
                     state.people.map { ChipOption<Long?>(it.id, it.name) },
                 selected = editor.personId,
@@ -157,7 +157,7 @@ fun ExpenseEditorSheet(
 
             InstallmentsSection(editor, formatter, onIntent)
 
-            GlassButton(
+            MurusButton(
                 text = stringResource(R.string.action_save),
                 onClick = { onIntent(FinanceIntent.SaveExpense) },
                 iconRes = MurusIcons.ActionSave,
@@ -303,7 +303,7 @@ internal fun FinanceTextField(
         keyboardOptions = keyboardOptions,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MurusCyan,
-            unfocusedBorderColor = GlassStrokeLight,
+            unfocusedBorderColor = HairlineStrong,
             focusedLabelColor = MurusCyan,
             cursorColor = MurusCyan,
             focusedContainerColor = Color.Transparent,
