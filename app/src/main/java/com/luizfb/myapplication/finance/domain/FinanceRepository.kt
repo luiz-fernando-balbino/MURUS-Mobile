@@ -5,6 +5,7 @@ import com.luizfb.myapplication.finance.domain.model.ExpenseDetails
 import com.luizfb.myapplication.finance.domain.model.FinancialEntity
 import com.luizfb.myapplication.finance.domain.model.InvoiceCycle
 import com.luizfb.myapplication.finance.domain.model.MonthlyEntry
+import com.luizfb.myapplication.finance.domain.model.MonthlyPersonTotal
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.YearMonth
@@ -23,6 +24,9 @@ interface FinanceRepository {
     fun observeExpenses(month: YearMonth): Flow<List<ExpenseDetails>>
 
     fun observeInvoices(month: YearMonth): Flow<List<InvoiceCycle>>
+
+    /** Total de cada responsável em cada mês de [from] até [to] (inclusive). */
+    fun observeMonthlyTotals(from: YearMonth, to: YearMonth): Flow<List<MonthlyPersonTotal>>
 
     suspend fun getEntity(id: Long): FinancialEntity?
 

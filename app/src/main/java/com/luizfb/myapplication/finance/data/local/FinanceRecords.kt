@@ -29,6 +29,8 @@ data class FinancialEntityRecord(
     val archived: Boolean = false,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** Índice da cor da pessoa (v3). */
+    @ColumnInfo(name = "color_index") val colorIndex: Int? = null,
 )
 
 @Entity(
@@ -112,6 +114,13 @@ data class MonthlyEntryRecord(
     @ColumnInfo(name = "is_recurring") val isRecurring: Boolean,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+)
+
+/** Linha de [LedgerDao.observeMonthlyTotals]. */
+data class MonthlyPersonTotalRow(
+    val month: YearMonth,
+    @ColumnInfo(name = "person_id") val personId: Long?,
+    @ColumnInfo(name = "total_cents") val totalCents: Long,
 )
 
 /** Parcela com a instituição pagadora e o responsável resolvidos via @Relation. */

@@ -12,6 +12,7 @@ import com.luizfb.myapplication.finance.domain.model.ExpenseDetails
 import com.luizfb.myapplication.finance.domain.model.FinancialEntity
 import com.luizfb.myapplication.finance.domain.model.InvoiceCycle
 import com.luizfb.myapplication.finance.domain.model.MonthlyEntry
+import com.luizfb.myapplication.finance.domain.model.MonthlyPersonTotal
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -50,6 +51,12 @@ class RoomFinanceRepository(
         .map { list -> list.map { it.toDomain() } }
         .distinctUntilChanged()
         .flowOn(dispatcher)
+
+    override fun observeMonthlyTotals(from: YearMonth, to: YearMonth): Flow<List<MonthlyPersonTotal>> =
+        ledgerDao.observeMonthlyTotals(from, to)
+            .map { list -> list.map { MonthlyPersonTotal(it.month, it.personId, it.totalCents) } }
+            .distinctUntilChanged()
+            .flowOn(dispatcher)
 
     override suspend fun getEntity(id: Long): FinancialEntity? = withContext(dispatcher) {
         entityDao.get(id)?.toDomain()
@@ -147,6 +154,7 @@ private fun FinancialEntityRecord.toDomain() = FinancialEntity(
     closingDay = closingDay,
     dueDay = dueDay,
     archived = archived,
+    colorIndex = colorIndex,
 )
 
 private fun FinancialEntity.toRecord(createdAt: Long, updatedAt: Long) = FinancialEntityRecord(
@@ -156,6 +164,7 @@ private fun FinancialEntity.toRecord(createdAt: Long, updatedAt: Long) = Financi
     closingDay = closingDay,
     dueDay = dueDay,
     archived = archived,
+    colorIndex = colorIndex,
     createdAt = createdAt,
     updatedAt = updatedAt,
 )

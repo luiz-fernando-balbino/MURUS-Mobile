@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
@@ -40,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.luizfb.myapplication.BuildConfig
 import com.luizfb.myapplication.R
 import com.luizfb.myapplication.appContainer
 import com.luizfb.myapplication.finance.ui.FinanceScreen
@@ -104,6 +106,16 @@ fun MurusApp() {
                 .fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.statusBars)
                 .background(MurusBlack)
+        )
+
+        // Versão do app, discreta no canto inferior esquerdo, logo acima da barra.
+        Text(
+            text = stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.labelSmall,
+            color = MurusOnDarkMuted.copy(alpha = 0.45f),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 12.dp, bottom = navInset + NAV_BAR_HEIGHT + 4.dp),
         )
 
         BottomBar(

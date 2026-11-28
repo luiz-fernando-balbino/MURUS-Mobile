@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.luizfb.myapplication.R
 
 /**
  * Pontos de ícone do app. Hoje os botões mostram só texto; cada entrada é `null`.
@@ -41,6 +42,9 @@ object MurusIcons {
 
     /** ic_action_save — botão "Salvar" dos formulários. */
     @DrawableRes val ActionSave: Int? = null
+
+    /** ic_finance_chart — botão do gráfico de gastos por mês no card "Total do mês". */
+    @DrawableRes val FinanceChart: Int? = R.drawable.ic_finance_chart
 
     /** ic_finance_empty — ilustração do mês sem gastos. */
     @DrawableRes val FinanceEmpty: Int? = null

@@ -26,7 +26,7 @@ import com.luizfb.myapplication.finance.domain.model.EntityKind
         ExpenseRecord::class,
         MonthlyEntryRecord::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(FinanceConverters::class)
@@ -42,7 +42,7 @@ abstract class FinanceDatabase : RoomDatabase() {
         fun create(context: Context): FinanceDatabase {
             val appContext = context.applicationContext
             return Room.databaseBuilder(appContext, FinanceDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .addCallback(SeedCallback(appContext))
                 .build()
         }
@@ -60,6 +60,13 @@ abstract class FinanceDatabase : RoomDatabase() {
             )
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_monthly_entries_month` ON `monthly_entries` (`month`)")
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_monthly_entries_series_id` ON `monthly_entries` (`series_id`)")
+        }
+    }
+
+    /** v3: cor de cada pessoa, para diferenciar os gastos visualmente. */
+    internal object MIGRATION_2_3 : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `financial_entities` ADD COLUMN `color_index` INTEGER")
         }
     }
 

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +58,8 @@ import com.luizfb.myapplication.finance.domain.usecase.PersonSummary
 import com.luizfb.myapplication.finance.ui.components.FinanceFormatter
 import com.luizfb.myapplication.finance.ui.components.InvoiceStatusChip
 import com.luizfb.myapplication.finance.ui.components.PaidToggle
+import com.luizfb.myapplication.finance.ui.components.PersonDot
+import com.luizfb.myapplication.finance.ui.components.personColor
 import com.luizfb.myapplication.finance.ui.components.labelRes
 import com.luizfb.myapplication.finance.ui.components.rememberFinanceFormatter
 import com.luizfb.myapplication.ui.components.MurusButton
@@ -138,9 +144,13 @@ private fun FinanceScreenContent(
                 }
                 else -> {
                     if (summary.isEmpty) {
-                        item(key = "empty", contentType = "empty") { EmptyState() }
+                        item(key = "empty", contentType = "empty") {
+                            EmptyState(onShowChart = { onIntent(FinanceIntent.ShowChart) })
+                        }
                     } else {
-                        item(key = "summary", contentType = "summary") { SummaryCard(summary, formatter) }
+                        item(key = "summary", contentType = "summary") {
+                            SummaryCard(summary, formatter, onShowChart = { onIntent(FinanceIntent.ShowChart) })
+                        }
                     }
                     item(key = "entries-title", contentType = "section-title") {
                         EntriesTitle(onAdd = { onIntent(FinanceIntent.NewEntry(MonthlyEntryKind.INCOME)) })
@@ -221,6 +231,9 @@ private fun FinanceScreenContent(
     }
     state.entryEditor?.let { editor ->
         MonthlyEntryEditorSheet(editor = editor, formatter = formatter, onIntent = onIntent)
+    }
+    state.chart?.let { chart ->
+        SpendingChartSheet(chart = chart, currentMonth = state.currentMonth, formatter = formatter, onIntent = onIntent)
     }
     if (state.entitiesSheetVisible) {
         EntitiesSheet(state = state, onIntent = onIntent)
@@ -304,14 +317,18 @@ private fun MonthArrow(symbol: String, label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SummaryCard(summary: MonthlySummary, formatter: FinanceFormatter) {
+private fun SummaryCard(summary: MonthlySummary, formatter: FinanceFormatter, onShowChart: () -> Unit) {
     Panel(Modifier.fillMaxWidth(), shape = ShapeLarge) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                stringResource(R.string.finance_total_month),
-                style = MaterialTheme.typography.labelSmall,
-                color = MurusOnDarkMuted,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.finance_total_month),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MurusOnDarkMuted,
+                    modifier = Modifier.weight(1f),
+                )
+                ChartButton(onShowChart)
+            }
             Text(
                 formatter.money(summary.totalCents),
                 style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Normal),
@@ -365,6 +382,22 @@ private fun SummaryCard(summary: MonthlySummary, formatter: FinanceFormatter) {
                 )
             }
         }
+    }
+}
+
+/** Ícone de gráfico, alvo de toque de 48dp, que abre os gastos por mês. */
+@Composable
+private fun ChartButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.finance_chart_open)
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        SlotIcon(MurusIcons.FinanceChart, tint = MurusCyan, size = 22.dp)
     }
 }
 
@@ -538,10 +571,12 @@ private fun ExpenseRow(details: ExpenseDetails, formatter: FinanceFormatter, onI
         if (expense.isPaid) R.string.finance_mark_unpaid_a11y else R.string.finance_mark_paid_a11y,
         expense.description,
     )
+    val personColor = details.person.personColor()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .panel()
+            .personStripe(personColor)
             .clickable { onIntent(FinanceIntent.EditExpense(expense.installmentGroupId)) }
             .padding(end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -566,19 +601,23 @@ private fun ExpenseRow(details: ExpenseDetails, formatter: FinanceFormatter, onI
                 overflow = TextOverflow.Ellipsis,
             )
             val details2 = buildList {
+                add(details.person?.name ?: stringResource(R.string.finance_owner_you))
                 if (expense.totalInstallments > 1) {
                     add(stringResource(R.string.finance_installment, expense.currentInstallment, expense.totalInstallments))
                 }
-                add(details.person?.name ?: stringResource(R.string.finance_owner_you))
                 add(formatter.dayMonth(expense.purchaseDate))
             }
-            Text(
-                details2.joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MurusOnDarkMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PersonDot(personColor)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    details2.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MurusOnDarkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Text(
             formatter.money(expense.installmentAmountCents),
@@ -602,9 +641,12 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun PersonRow(person: PersonSummary, formatter: FinanceFormatter) {
-    Panel(Modifier.fillMaxWidth()) {
+    val color = person.person.personColor()
+    Box(Modifier.fillMaxWidth().panel().personStripe(color)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                PersonDot(color, size = 10.dp)
+                Spacer(Modifier.width(8.dp))
                 Text(
                     person.person?.name ?: stringResource(R.string.finance_owner_you),
                     style = MaterialTheme.typography.titleMedium,
@@ -630,7 +672,7 @@ private fun PersonRow(person: PersonSummary, formatter: FinanceFormatter) {
 }
 
 @Composable
-private fun EmptyState() {
+private fun EmptyState(onShowChart: () -> Unit) {
     Panel(Modifier.fillMaxWidth(), shape = ShapeLarge) {
         Column(
             Modifier
@@ -642,6 +684,12 @@ private fun EmptyState() {
             SlotIcon(MurusIcons.FinanceEmpty, tint = MurusCyan, size = 32.dp)
             Text(stringResource(R.string.finance_empty_title), style = MaterialTheme.typography.titleMedium, color = MurusOnDark)
             Text(stringResource(R.string.finance_empty_desc), style = MaterialTheme.typography.bodyMedium, color = MurusOnDarkMuted)
+            TextAction(stringResource(R.string.finance_chart_open), MurusCyan, onShowChart)
         }
     }
+}
+
+/** Faixa vertical fina na borda esquerda, na cor do responsável pelo gasto. */
+private fun Modifier.personStripe(color: Color): Modifier = drawBehind {
+    drawRect(color, size = Size(3.dp.toPx(), size.height))
 }

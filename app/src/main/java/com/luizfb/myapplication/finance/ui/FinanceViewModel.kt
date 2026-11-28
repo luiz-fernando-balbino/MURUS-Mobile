@@ -20,6 +20,7 @@ import com.luizfb.myapplication.finance.domain.usecase.SaveMonthlyEntryUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SaveEntityResult
 import com.luizfb.myapplication.finance.domain.usecase.SaveExpenseResult
 import com.luizfb.myapplication.finance.domain.usecase.SaveFinancialEntityUseCase
+import com.luizfb.myapplication.finance.domain.usecase.SpendingHistory
 import com.luizfb.myapplication.finance.domain.usecase.TodayProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -73,7 +75,23 @@ class FinanceViewModel(
         data class Loaded(val value: MonthlySummary) : SummaryState
     }
 
-    val uiState: StateFlow<FinanceUiState> = combine(month, summary, entities, forms) { month, summary, entities, forms ->
+    /** Janela do gráfico aberto (`null` = fechado) e a barra selecionada. */
+    private data class ChartWindow(val center: YearMonth, val selected: YearMonth)
+
+    private val chartWindow = MutableStateFlow<ChartWindow?>(null)
+
+    private val chart = chartWindow.flatMapLatest { window ->
+        if (window == null) {
+            flowOf(null)
+        } else {
+            finance.spendingHistory(window.center)
+                .map<SpendingHistory, SpendingHistory?> { it }
+                .onStart { emit(null) }
+                .map { SpendingChartState(window.center, window.selected, it) }
+        }
+    }
+
+    val uiState: StateFlow<FinanceUiState> = combine(month, summary, entities, forms, chart) { month, summary, entities, forms, chart ->
         FinanceUiState(
             month = month,
             currentMonth = currentMonth,
@@ -83,6 +101,7 @@ class FinanceViewModel(
             entitiesSheetVisible = forms.entitiesSheetVisible,
             entityEditor = forms.entityEditor,
             entryEditor = forms.entryEditor,
+            chart = chart,
             message = forms.message,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FinanceUiState(currentMonth, currentMonth))
@@ -152,11 +171,22 @@ class FinanceViewModel(
             FinanceIntent.ConfirmDeleteEntry -> deleteEntry()
             FinanceIntent.DismissEntryEditor -> forms.update { it.copy(entryEditor = null) }
 
+            FinanceIntent.ShowChart -> chartWindow.value = ChartWindow(month.value, month.value)
+            FinanceIntent.HideChart -> chartWindow.value = null
+            FinanceIntent.ChartPrevious -> chartWindow.update { it?.copy(center = it.center.minusMonths(CHART_STEP)) }
+            FinanceIntent.ChartNext -> chartWindow.update { it?.copy(center = it.center.plusMonths(CHART_STEP)) }
+            is FinanceIntent.ChartSelect -> chartWindow.update { it?.copy(selected = intent.month) }
+            is FinanceIntent.OpenMonth -> {
+                month.value = intent.month
+                chartWindow.value = null
+            }
+
             FinanceIntent.ShowEntities -> forms.update { it.copy(entitiesSheetVisible = true) }
             FinanceIntent.HideEntities -> forms.update { it.copy(entitiesSheetVisible = false, entityEditor = null) }
             is FinanceIntent.EditEntity -> forms.update { it.copy(entityEditor = intent.entity.toEditorState()) }
             is FinanceIntent.EntityNameChanged -> updateEntityEditor { it.copy(name = intent.value.take(MAX_INPUT)) }
             is FinanceIntent.EntityKindChanged -> updateEntityEditor { it.copy(kind = intent.kind) }
+            is FinanceIntent.EntityColorChanged -> updateEntityEditor { it.copy(colorIndex = intent.index) }
             is FinanceIntent.ClosingDayChanged -> updateEntityEditor { it.copy(closingDayText = intent.value.filter(Char::isDigit).take(2)) }
             is FinanceIntent.DueDayChanged -> updateEntityEditor { it.copy(dueDayText = intent.value.filter(Char::isDigit).take(2)) }
             FinanceIntent.SaveEntity -> saveEntity()
@@ -333,7 +363,8 @@ class FinanceViewModel(
     // region Instituições
 
     private fun FinancialEntity?.toEditorState() = if (this == null) {
-        EntityEditorState()
+        // Nova pessoa já começa com uma cor que ninguém usa.
+        EntityEditorState(colorIndex = SaveFinancialEntityUseCase.suggestColor(entities.value))
     } else {
         EntityEditorState(
             id = id,
@@ -342,6 +373,7 @@ class FinanceViewModel(
             closingDayText = closingDay?.toString().orEmpty(),
             dueDayText = dueDay?.toString().orEmpty(),
             archived = archived,
+            colorIndex = effectiveColorIndex,
         )
     }
 
@@ -352,6 +384,7 @@ class FinanceViewModel(
         closingDay = closingDayText.toIntOrNull(),
         dueDay = dueDayText.toIntOrNull(),
         archived = archived,
+        colorIndex = colorIndex,
     )
 
     private fun updateEntityEditor(transform: (EntityEditorState) -> EntityEditorState) {
@@ -403,5 +436,8 @@ class FinanceViewModel(
     private companion object {
         const val MAX_INPUT = 80
         const val MAX_AMOUNT_INPUT = 18
+
+        /** Meses que as setas do gráfico avançam ou voltam. */
+        const val CHART_STEP = 6L
     }
 }

@@ -290,4 +290,25 @@
     <string name="entry_delete_confirm_single">Only this month\'s entry will be removed.</string>
     <string name="finance_amount_positive" translatable="false">+%1$s</string>
     <string name="finance_amount_negative" translatable="false">−%1$s</string>
+
+    <!-- Finance: person colors and monthly chart -->
+    <string name="entity_color">Color</string>
+    <string name="entity_color_hint">Their expenses are marked with this color, in the list and in the charts.</string>
+    <string name="person_color_orange">Orange</string>
+    <string name="person_color_aqua">Aqua</string>
+    <string name="person_color_yellow">Yellow</string>
+    <string name="person_color_magenta">Magenta</string>
+    <string name="person_color_green">Green</string>
+    <string name="person_color_violet">Violet</string>
+    <string name="person_color_red">Red</string>
+    <string name="finance_chart_open">Expenses by month</string>
+    <string name="finance_chart_title">Expenses by month</string>
+    <string name="finance_chart_previous">Earlier months</string>
+    <string name="finance_chart_next">Later months</string>
+    <string name="finance_chart_empty">No expenses in this period.</string>
+    <string name="finance_chart_a11y">Bar chart of expenses per month from %1$s to %2$s, split by person. Tap a bar to see the details below.</string>
+    <string name="finance_chart_future_note">Faded bars are future months: installments already registered.</string>
+    <string name="finance_chart_open_month">Open this month</string>
+    <string name="finance_chart_range" translatable="false">%1$s – %2$s</string>
+    <string name="app_version_label" translatable="false">v%1$s</string>
 </resources>

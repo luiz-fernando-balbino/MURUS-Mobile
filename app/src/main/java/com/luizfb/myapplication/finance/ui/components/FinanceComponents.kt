@@ -33,9 +33,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.luizfb.myapplication.R
 import com.luizfb.myapplication.finance.domain.model.EntityKind
+import com.luizfb.myapplication.finance.domain.model.FinancialEntity
 import com.luizfb.myapplication.finance.domain.model.InvoiceStatus
 import com.luizfb.myapplication.finance.domain.model.MonthlyEntryKind
 import com.luizfb.myapplication.ui.components.panel
@@ -197,4 +199,80 @@ fun EntityKind.labelRes(): Int = when (this) {
 fun MonthlyEntryKind.labelRes(): Int = when (this) {
     MonthlyEntryKind.INCOME -> R.string.entry_kind_income
     MonthlyEntryKind.INVESTMENT -> R.string.entry_kind_investment
+}
+
+/**
+ * Cores de identidade dos responsáveis pelos gastos, em ordem fixa. Paleta
+ * categórica validada sobre o fundo escuro do app (contraste ≥ 3:1 e separação
+ * para daltonismo entre cores vizinhas). "Você" usa o azul; as pessoas, as demais.
+ */
+val YouColor = Color(0xFF3987E5)
+val PersonPalette = listOf(
+    Color(0xFFD95926), // laranja
+    Color(0xFF199E70), // verde-água
+    Color(0xFFC98500), // amarelo
+    Color(0xFFD55181), // magenta
+    Color(0xFF0CA30C), // verde
+    Color(0xFF9085E9), // violeta
+    Color(0xFFE66767), // vermelho
+).also { check(it.size == FinancialEntity.PERSON_COLOR_COUNT) }
+
+/** Cor do responsável: `null` (o próprio usuário) é azul; pessoas usam a cor escolhida. */
+fun FinancialEntity?.personColor(): Color = if (this == null) YouColor else PersonPalette[effectiveColorIndex]
+
+/** Ponto de cor que identifica um responsável ao lado do nome. */
+@Composable
+fun PersonDot(color: Color, modifier: Modifier = Modifier, size: Dp = 8.dp) {
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(color)
+    )
+}
+
+/** Seletor de cor de uma pessoa: círculos de 48dp, o selecionado com anel. */
+@Composable
+fun PersonColorPicker(
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    colorLabels: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier = modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        PersonPalette.forEachIndexed { index, color ->
+            val isSelected = index == selected
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(index) })
+                    .semantics { contentDescription = colorLabels[index] },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .then(if (isSelected) Modifier.border(2.dp, MurusOnDark, CircleShape) else Modifier)
+                        .padding(if (isSelected) 5.dp else 4.dp)
+                        .clip(CircleShape)
+                        .background(color)
+                )
+            }
+        }
+    }
+}
+
+/** Nome de cada cor da [PersonPalette], para leitores de tela. */
+fun personColorNameRes(index: Int): Int = when (index) {
+    0 -> R.string.person_color_orange
+    1 -> R.string.person_color_aqua
+    2 -> R.string.person_color_yellow
+    3 -> R.string.person_color_magenta
+    4 -> R.string.person_color_green
+    5 -> R.string.person_color_violet
+    else -> R.string.person_color_red
 }

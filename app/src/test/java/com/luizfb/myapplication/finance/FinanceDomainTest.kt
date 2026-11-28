@@ -14,17 +14,23 @@ import com.luizfb.myapplication.finance.domain.model.InvoiceStatus
 import com.luizfb.myapplication.finance.domain.model.MonthlyEntry
 import com.luizfb.myapplication.finance.domain.model.MonthlyEntryDraft
 import com.luizfb.myapplication.finance.domain.model.MonthlyEntryKind
+import com.luizfb.myapplication.finance.domain.model.MonthlyPersonTotal
 import com.luizfb.myapplication.finance.domain.usecase.CreateOrUpdateExpenseUseCase
 import com.luizfb.myapplication.finance.domain.usecase.DeleteMonthlyEntryUseCase
+import com.luizfb.myapplication.finance.domain.usecase.EntityError
 import com.luizfb.myapplication.finance.domain.usecase.ExpenseError
 import com.luizfb.myapplication.finance.domain.usecase.ExtendRecurringEntriesUseCase
 import com.luizfb.myapplication.finance.domain.usecase.GenerateFutureInstallmentsUseCase
 import com.luizfb.myapplication.finance.domain.usecase.GetMonthlyFinancialSummaryUseCase
+import com.luizfb.myapplication.finance.domain.usecase.GetSpendingHistoryUseCase
 import com.luizfb.myapplication.finance.domain.usecase.MonthlyEntryError
+import com.luizfb.myapplication.finance.domain.usecase.SaveEntityResult
 import com.luizfb.myapplication.finance.domain.usecase.SaveExpenseResult
+import com.luizfb.myapplication.finance.domain.usecase.SaveFinancialEntityUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SaveMonthlyEntryResult
 import com.luizfb.myapplication.finance.domain.usecase.SaveMonthlyEntryUseCase
 import com.luizfb.myapplication.finance.domain.usecase.TodayProvider
+import com.luizfb.myapplication.finance.ui.niceTicks
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -447,6 +453,117 @@ class MonthlyEntryUseCaseTest {
     }
 }
 
+class PersonColorTest {
+
+    private val father = FinancialEntity(id = 5, name = "Pai", kind = EntityKind.PERSON, colorIndex = 0)
+
+    @Test
+    fun `new person gets the first color nobody uses`() {
+        // Mãe (id 3, sem cor salva) usa a cor derivada do id: índice 2.
+        val people = listOf(nubank, mother, father)
+        assertEquals(2, mother.effectiveColorIndex)
+        assertEquals(1, SaveFinancialEntityUseCase.suggestColor(people))
+        // Pessoas arquivadas liberam a cor.
+        assertEquals(0, SaveFinancialEntityUseCase.suggestColor(listOf(father.copy(archived = true))))
+    }
+
+    @Test
+    fun `when every color is taken the least used one is suggested`() {
+        val people = (0 until FinancialEntity.PERSON_COLOR_COUNT).map {
+            FinancialEntity(id = 10L + it, name = "P$it", kind = EntityKind.PERSON, colorIndex = it)
+        } + FinancialEntity(id = 99, name = "Extra", kind = EntityKind.PERSON, colorIndex = 0)
+        assertEquals(1, SaveFinancialEntityUseCase.suggestColor(people))
+    }
+
+    @Test
+    fun `color is kept only for people and must be inside the palette`() = runTest {
+        val repo = FakeFinanceRepository()
+        val today = TodayProvider { LocalDate.of(2026, 11, 28) }
+        val useCase = SaveFinancialEntityUseCase(repo, GenerateFutureInstallmentsUseCase(repo, today))
+
+        useCase(nubank.copy(colorIndex = 3))
+        assertNull(repo.savedEntities.last().colorIndex) // cartão não tem cor
+
+        useCase(mother.copy(colorIndex = 4))
+        assertEquals(4, repo.savedEntities.last().colorIndex)
+
+        val invalid = useCase(mother.copy(colorIndex = FinancialEntity.PERSON_COLOR_COUNT)) as SaveEntityResult.Invalid
+        assertEquals(setOf(EntityError.COLOR_INVALID), invalid.errors)
+    }
+}
+
+class SpendingHistoryTest {
+
+    private val father = FinancialEntity(id = 5, name = "Pai", kind = EntityKind.PERSON)
+
+    @Test
+    fun `window covers six months before and five after the center`() {
+        val (from, to) = GetSpendingHistoryUseCase.window(YearMonth.of(2026, 11))
+        assertEquals(YearMonth.of(2026, 5), from)
+        assertEquals(YearMonth.of(2027, 4), to)
+    }
+
+    @Test
+    fun `fills empty months and stacks people in a fixed order`() {
+        val from = YearMonth.of(2026, 5)
+        val to = YearMonth.of(2027, 4)
+        val history = GetSpendingHistoryUseCase.build(
+            from = from,
+            to = to,
+            totals = listOf(
+                MonthlyPersonTotal(YearMonth.of(2026, 11), father.id, 30_000),
+                MonthlyPersonTotal(YearMonth.of(2026, 11), null, 94_583),
+                MonthlyPersonTotal(YearMonth.of(2026, 11), mother.id, 5_000),
+                MonthlyPersonTotal(YearMonth.of(2027, 1), null, 12_000), // parcela futura
+                MonthlyPersonTotal(YearMonth.of(2027, 6), null, 1_000_000), // fora da janela
+            ),
+            entities = listOf(nubank, mother, father),
+        )
+        assertEquals(12, history.months.size)
+        assertEquals(from, history.months.first().month)
+        assertEquals(to, history.months.last().month)
+        // Você primeiro, depois as pessoas pelo cadastro — não pelo valor.
+        assertEquals(listOf(null, mother, father), history.people)
+
+        val november = history.months.first { it.month == YearMonth.of(2026, 11) }
+        assertEquals(129_583L, november.totalCents)
+        assertEquals(listOf(94_583L, 5_000L, 30_000L), november.segments.map { it.totalCents })
+        assertEquals(0L, history.months.first { it.month == YearMonth.of(2026, 12) }.totalCents)
+        assertEquals(129_583L, history.maxTotalCents)
+        assertFalse(history.isEmpty)
+    }
+
+    @Test
+    fun `use case reads the totals of the window`() = runTest {
+        val repo = FakeFinanceRepository()
+        val useCase = CreateOrUpdateExpenseUseCase(
+            repo,
+            GenerateFutureInstallmentsUseCase(repo) { LocalDate.of(2026, 11, 28) },
+        )
+        useCase(
+            ExpenseDraft(
+                description = "Geladeira",
+                amountCents = 300_000,
+                purchaseDate = LocalDate.of(2026, 11, 5),
+                institutionId = nubank.id,
+                personId = mother.id,
+                totalInstallments = 10,
+            )
+        )
+        val history = GetSpendingHistoryUseCase(repo)(YearMonth.of(2026, 11)).first()
+        // Parcelas de nov/26 a abr/27 entram na janela (6 meses), as demais não.
+        assertEquals(6, history.months.count { it.totalCents > 0 })
+        assertEquals(listOf(mother), history.people)
+    }
+
+    @Test
+    fun `axis ticks are round numbers covering the maximum`() {
+        assertEquals(listOf(0L, 50_000L, 100_000L, 150_000L), niceTicks(129_583))
+        assertEquals(listOf(0L, 100L), niceTicks(0))
+        assertTrue(niceTicks(94_583).last() >= 94_583)
+    }
+}
+
 /** Repositório em memória para testar os casos de uso sem banco. */
 private class FakeFinanceRepository : FinanceRepository {
     private val entities = MutableStateFlow(listOf(nubank, mother, pix))
@@ -462,7 +579,17 @@ private class FakeFinanceRepository : FinanceRepository {
     }
     override fun observeInvoices(month: YearMonth): Flow<List<InvoiceCycle>> = MutableStateFlow(cycles.filter { it.month == month })
     override suspend fun getEntity(id: Long) = entities.value.firstOrNull { it.id == id }
-    override suspend fun saveEntity(entity: FinancialEntity) = entity.id
+    val savedEntities = mutableListOf<FinancialEntity>()
+    override suspend fun saveEntity(entity: FinancialEntity): Long {
+        savedEntities += entity
+        return entity.id
+    }
+    override fun observeMonthlyTotals(from: YearMonth, to: YearMonth): Flow<List<MonthlyPersonTotal>> =
+        MutableStateFlow(
+            expenses.filter { it.billingMonth in from..to }
+                .groupBy { it.billingMonth to it.personId }
+                .map { (key, list) -> MonthlyPersonTotal(key.first, key.second, list.sumOf { it.installmentAmountCents }) }
+        )
     override suspend fun setEntityArchived(id: Long, archived: Boolean) = Unit
     override suspend fun getInstallmentGroup(groupId: String) = expenses.filter { it.installmentGroupId == groupId }
     override suspend fun replaceInstallmentGroup(

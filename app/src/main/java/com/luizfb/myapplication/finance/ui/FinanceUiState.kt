@@ -9,6 +9,7 @@ import com.luizfb.myapplication.finance.domain.usecase.EntityError
 import com.luizfb.myapplication.finance.domain.usecase.ExpenseError
 import com.luizfb.myapplication.finance.domain.usecase.MonthlyEntryError
 import com.luizfb.myapplication.finance.domain.usecase.MonthlySummary
+import com.luizfb.myapplication.finance.domain.usecase.SpendingHistory
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -23,6 +24,7 @@ data class FinanceUiState(
     val entitiesSheetVisible: Boolean = false,
     val entityEditor: EntityEditorState? = null,
     val entryEditor: MonthlyEntryEditorState? = null,
+    val chart: SpendingChartState? = null,
     val message: FinanceMessage? = null,
 ) {
     val payers: List<FinancialEntity> get() = entities.filter { it.kind.isPayer && !it.archived }
@@ -65,8 +67,20 @@ data class EntityEditorState(
     val closingDayText: String = "",
     val dueDayText: String = "",
     val archived: Boolean = false,
+    /** Cor da pessoa (índice da paleta); ignorada para cartões e contas. */
+    val colorIndex: Int = 0,
     val errors: Set<EntityError> = emptySet(),
     val showErrors: Boolean = false,
+)
+
+/**
+ * Gráfico de gastos por mês. [center] define a janela exibida; [selected] é a
+ * barra tocada, detalhada abaixo do gráfico. [history] é `null` enquanto carrega.
+ */
+data class SpendingChartState(
+    val center: YearMonth,
+    val selected: YearMonth,
+    val history: SpendingHistory? = null,
 )
 
 /** Editor de renda/investimento. [month] é o mês aberto na tela. */
@@ -136,11 +150,20 @@ sealed interface FinanceIntent {
     data object DismissEntryEditor : FinanceIntent
 
     // Instituições e responsáveis
+    // Gráfico de gastos por mês
+    data object ShowChart : FinanceIntent
+    data object HideChart : FinanceIntent
+    data object ChartPrevious : FinanceIntent
+    data object ChartNext : FinanceIntent
+    data class ChartSelect(val month: YearMonth) : FinanceIntent
+    data class OpenMonth(val month: YearMonth) : FinanceIntent
+
     data object ShowEntities : FinanceIntent
     data object HideEntities : FinanceIntent
     data class EditEntity(val entity: FinancialEntity?) : FinanceIntent
     data class EntityNameChanged(val value: String) : FinanceIntent
     data class EntityKindChanged(val kind: EntityKind) : FinanceIntent
+    data class EntityColorChanged(val index: Int) : FinanceIntent
     data class ClosingDayChanged(val value: String) : FinanceIntent
     data class DueDayChanged(val value: String) : FinanceIntent
     data object SaveEntity : FinanceIntent

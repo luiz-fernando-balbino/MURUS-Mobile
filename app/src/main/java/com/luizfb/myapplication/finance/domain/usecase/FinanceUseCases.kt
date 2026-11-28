@@ -65,7 +65,7 @@ class CloseInvoiceUseCase(
     }
 }
 
-enum class EntityError { NAME_EMPTY, NAME_TOO_LONG, CLOSING_DAY_INVALID, DUE_DAY_INVALID, SAME_DAYS }
+enum class EntityError { NAME_EMPTY, NAME_TOO_LONG, CLOSING_DAY_INVALID, DUE_DAY_INVALID, SAME_DAYS, COLOR_INVALID }
 
 sealed interface SaveEntityResult {
     data class Saved(val id: Long) : SaveEntityResult
@@ -86,6 +86,7 @@ class SaveFinancialEntityUseCase(
             name = entity.name.trim(),
             closingDay = entity.closingDay.takeIf { entity.kind == EntityKind.CARD },
             dueDay = entity.dueDay.takeIf { entity.kind == EntityKind.CARD },
+            colorIndex = entity.colorIndex.takeIf { entity.kind == EntityKind.PERSON },
         )
         val errors = validate(normalized)
         if (errors.isNotEmpty()) return SaveEntityResult.Invalid(errors)
@@ -106,6 +107,23 @@ class SaveFinancialEntityUseCase(
                 if (entity.dueDay !in 1..31) add(EntityError.DUE_DAY_INVALID)
                 if (entity.closingDay != null && entity.closingDay == entity.dueDay) add(EntityError.SAME_DAYS)
             }
+            if (entity.kind == EntityKind.PERSON && entity.colorIndex != null &&
+                entity.colorIndex !in 0 until FinancialEntity.PERSON_COLOR_COUNT
+            ) {
+                add(EntityError.COLOR_INVALID)
+            }
+        }
+
+        /**
+         * Cor sugerida para uma nova pessoa: a primeira que nenhuma outra pessoa
+         * ativa usa; se todas estiverem em uso, a menos usada.
+         */
+        fun suggestColor(entities: List<FinancialEntity>): Int {
+            val used = entities
+                .filter { it.kind == EntityKind.PERSON && !it.archived }
+                .groupingBy { it.effectiveColorIndex }
+                .eachCount()
+            return (0 until FinancialEntity.PERSON_COLOR_COUNT).minBy { used[it] ?: 0 }
         }
     }
 }

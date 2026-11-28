@@ -48,6 +48,16 @@ abstract class LedgerDao {
     )
     abstract fun observeExpenses(month: YearMonth): Flow<List<ExpenseWithParties>>
 
+    @Query(
+        """
+        SELECT billing_month AS month, person_id, SUM(installment_amount_cents) AS total_cents
+        FROM expenses
+        WHERE billing_month BETWEEN :from AND :to
+        GROUP BY billing_month, person_id
+        """
+    )
+    abstract fun observeMonthlyTotals(from: YearMonth, to: YearMonth): Flow<List<MonthlyPersonTotalRow>>
+
     @Query("SELECT * FROM invoice_cycles WHERE month = :month")
     abstract fun observeInvoices(month: YearMonth): Flow<List<InvoiceCycleRecord>>
 

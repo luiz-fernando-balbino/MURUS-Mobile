@@ -15,6 +15,7 @@ import com.luizfb.myapplication.finance.domain.usecase.DeleteMonthlyEntryUseCase
 import com.luizfb.myapplication.finance.domain.usecase.ExtendRecurringEntriesUseCase
 import com.luizfb.myapplication.finance.domain.usecase.GenerateFutureInstallmentsUseCase
 import com.luizfb.myapplication.finance.domain.usecase.GetMonthlyFinancialSummaryUseCase
+import com.luizfb.myapplication.finance.domain.usecase.GetSpendingHistoryUseCase
 import com.luizfb.myapplication.finance.domain.usecase.ObserveFinancialEntitiesUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SaveFinancialEntityUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SaveMonthlyEntryUseCase
@@ -50,6 +51,7 @@ class FinanceModule(context: Context) {
 
     val observeEntities by lazy { ObserveFinancialEntitiesUseCase(repository) }
     val monthlySummary by lazy { GetMonthlyFinancialSummaryUseCase(repository) }
+    val spendingHistory by lazy { GetSpendingHistoryUseCase(repository) }
     val saveExpense by lazy { CreateOrUpdateExpenseUseCase(repository, generateInstallments) }
     val deleteExpense by lazy { DeleteExpenseUseCase(repository) }
     val toggleExpensePaid by lazy { ToggleExpensePaidUseCase(repository) }

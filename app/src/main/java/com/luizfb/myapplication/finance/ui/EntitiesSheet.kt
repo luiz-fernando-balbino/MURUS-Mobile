@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -34,6 +36,11 @@ import com.luizfb.myapplication.finance.domain.model.FinancialEntity
 import com.luizfb.myapplication.finance.domain.usecase.EntityError
 import com.luizfb.myapplication.finance.ui.components.ChipOption
 import com.luizfb.myapplication.finance.ui.components.ChipGroup
+import com.luizfb.myapplication.finance.ui.components.PersonColorPicker
+import com.luizfb.myapplication.finance.ui.components.PersonDot
+import com.luizfb.myapplication.finance.ui.components.PersonPalette
+import com.luizfb.myapplication.finance.ui.components.personColor
+import com.luizfb.myapplication.finance.ui.components.personColorNameRes
 import com.luizfb.myapplication.finance.ui.components.labelRes
 import com.luizfb.myapplication.ui.components.MurusButton
 import com.luizfb.myapplication.ui.components.MurusButtonStyle
@@ -97,6 +104,10 @@ private fun EntityRow(entity: FinancialEntity, onIntent: (FinanceIntent) -> Unit
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (entity.kind == EntityKind.PERSON) {
+            PersonDot(entity.personColor(), Modifier.alpha(if (entity.archived) 0.5f else 1f), size = 12.dp)
+            Spacer(Modifier.width(12.dp))
+        }
         Column(
             Modifier
                 .weight(1f)
@@ -164,6 +175,15 @@ private fun EntityEditor(editor: EntityEditorState, onIntent: (FinanceIntent) ->
             style = MaterialTheme.typography.bodyMedium,
             color = MurusOnDarkMuted,
         )
+        if (editor.kind == EntityKind.PERSON) {
+            FieldLabel(stringResource(R.string.entity_color))
+            PersonColorPicker(
+                selected = editor.colorIndex,
+                onSelect = { onIntent(FinanceIntent.EntityColorChanged(it)) },
+                colorLabels = PersonPalette.indices.map { stringResource(personColorNameRes(it)) },
+            )
+            Text(stringResource(R.string.entity_color_hint), style = MaterialTheme.typography.bodyMedium, color = MurusOnDarkMuted)
+        }
         if (editor.kind == EntityKind.CARD) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FinanceTextField(

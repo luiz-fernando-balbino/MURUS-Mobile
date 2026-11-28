@@ -33,10 +33,31 @@ data class FinancialEntity(
     /** Dia de vencimento da fatura (cartões). */
     val dueDay: Int? = null,
     val archived: Boolean = false,
+    /**
+     * Cor da pessoa (índice na paleta de [PERSON_COLOR_COUNT] cores da UI).
+     * Só pessoas têm cor; `null` = ainda não escolhida.
+     */
+    val colorIndex: Int? = null,
 ) {
     val hasBillingCycle: Boolean
         get() = kind == EntityKind.CARD && closingDay != null && dueDay != null
+
+    /** Cor exibida: a escolhida ou, para pessoas antigas sem cor, uma fixa derivada do id. */
+    val effectiveColorIndex: Int
+        get() = colorIndex ?: (id - 1).mod(PERSON_COLOR_COUNT.toLong()).toInt()
+
+    companion object {
+        /** Tamanho da paleta de cores de pessoas (a UI define as cores). */
+        const val PERSON_COLOR_COUNT = 7
+    }
 }
+
+/** Soma das parcelas de um responsável em um mês. [personId] `null` = o próprio usuário. */
+data class MonthlyPersonTotal(
+    val month: YearMonth,
+    val personId: Long?,
+    val totalCents: Long,
+)
 
 enum class InvoiceStatus { OPEN, CLOSED, PAID }
 

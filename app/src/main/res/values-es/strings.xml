@@ -275,4 +275,23 @@
     <string name="entry_delete_confirm_title">¿Eliminar este registro?</string>
     <string name="entry_delete_confirm_recurring">Se eliminarán este mes y los siguientes. Los meses anteriores quedan como están.</string>
     <string name="entry_delete_confirm_single">Solo se eliminará el registro de este mes.</string>
+
+    <!-- Finance: person colors and monthly chart -->
+    <string name="entity_color">Color</string>
+    <string name="entity_color_hint">Los gastos de esta persona aparecen con este color, en la lista y en los gráficos.</string>
+    <string name="person_color_orange">Naranja</string>
+    <string name="person_color_aqua">Aguamarina</string>
+    <string name="person_color_yellow">Amarillo</string>
+    <string name="person_color_magenta">Magenta</string>
+    <string name="person_color_green">Verde</string>
+    <string name="person_color_violet">Violeta</string>
+    <string name="person_color_red">Rojo</string>
+    <string name="finance_chart_open">Gastos por mes</string>
+    <string name="finance_chart_title">Gastos por mes</string>
+    <string name="finance_chart_previous">Meses anteriores</string>
+    <string name="finance_chart_next">Meses siguientes</string>
+    <string name="finance_chart_empty">Sin gastos en este período.</string>
+    <string name="finance_chart_a11y">Gráfico de barras de gastos por mes de %1$s a %2$s, separados por persona. Toca una barra para ver el detalle abajo.</string>
+    <string name="finance_chart_future_note">Las barras más claras son meses futuros: cuotas ya registradas.</string>
+    <string name="finance_chart_open_month">Abrir este mes</string>
 </resources>
