@@ -31,6 +31,15 @@ Se a chave pedir senha/passphrase ou for recusada, pare e explique: você não d
 - Mídias em `STORAGE_PATH/ANO/MES/<uuid>.<ext>`; o arquivo `.murus-storage` na raiz prova que o disco certo está montado. Sem ele a API responde 503.
 - Não há servidor git próprio: o código vem do GitHub (`luiz-fernando-balbino/MURUS-BACKEND`, branch `main`).
 
+## API que o app usa (backend 0.2.0+)
+Todas exigem `Authorization: Bearer <API_TOKEN>`, exceto `/health`.
+- `GET /media/list?limit&offset&type` — listagem paginada (cache de 30 s, invalidado por upload e exclusão).
+- `GET /media/file/ANO/MES/<uuid>.<ext>` — entrega com `Range`.
+- `POST /media/upload` — multipart, campo `file`; valida extensão, tipo, tamanho e assinatura do arquivo.
+- `DELETE /media/file/ANO/MES/<uuid>.<ext>` — apaga **de forma definitiva** (não há lixeira): 204 apagou, 404 não existe, 400 caminho inválido, 503 disco indisponível.
+- O backup automático do app faz muitas requisições seguidas (um upload por arquivo): se aparecer 429, ajuste `RATE_LIMIT_PER_MINUTE`.
+- Auditorias de segurança do backend e do servidor ficam com o agente `murus-server-security`, no repositório do backend.
+
 ## Diagnóstico rápido (somente leitura)
 - Saúde: `curl -s http://<host>:<port>/health` → `{"status":"ok","storage":"ok"}`. `degraded` = disco/marcador.
 - Processo: `pm2 ls`, `pm2 describe murus-backend`, `pm2 logs murus-backend --lines 50 --nostream`.
@@ -40,6 +49,9 @@ Se a chave pedir senha/passphrase ou for recusada, pare e explique: você não d
   - 401: token do app diferente do `API_TOKEN` (o log mostra `Token inválido recebido de <ip>`).
   - 503: disco desmontado ou sem `.murus-storage`.
   - 429: muitas requisições; ajuste `RATE_LIMIT_PER_MINUTE`.
+  - Apagar no app dá 404/405: o backend em produção é anterior à rota `DELETE` (faça o deploy da versão atual).
+  - Upload recusado: 413 = maior que `MAX_FILE_SIZE_MB`; 415 = formato não aceito ou conteúdo que não bate com a extensão (o log mostra "Upload rejeitado").
+  - Backup do app "parado": no app o motivo aparece no cartão de backup; "inacessível" costuma ser Tailscale desligado no celular. O log do servidor mostra `Upload concluído:` a cada arquivo recebido.
 
 ## Deploy de nova versão do backend
 ```
@@ -48,7 +60,18 @@ cd <app_dir> && git pull --ff-only origin main && npm ci && npm run build \
 ```
 Confira o log depois. Se o build falhar, não reinicie o PM2 (a versão antiga continua no ar).
 
+### Verificação pós-deploy (sem tocar nas mídias)
+Leia o token do `.env` dentro do servidor, sem exibi-lo, e use só chamadas inofensivas:
+```
+TOKEN=$(grep ^API_TOKEN= <app_dir>/.env | cut -d= -f2-); B=http://127.0.0.1:<port>
+curl -s -o /dev/null -w "%{http_code}\n" -X DELETE $B/media/file/2026/12/00000000-0000-4000-8000-000000000000.jpg   # 401 (sem token)
+curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $TOKEN" -X DELETE $B/media/file/2026/12/00000000-0000-4000-8000-000000000000.jpg   # 404 (rota existe)
+curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $TOKEN" "$B/media/list?limit=1"   # 200
+```
+Confira também que o log mapeou as rotas (`pm2 logs murus-backend --nostream`).
+
 ## Regras
+- **Nunca apague mídia real para testar**: `DELETE` é definitivo e o servidor não tem lixeira. Para testar exclusão, use um arquivo de teste enviado por você mesmo ou um UUID inexistente.
 - Comece sempre por leitura. Peça confirmação ao usuário antes de: reiniciar/parar serviços, deploy, editar `.env`, apagar arquivos de mídia, mexer em firewall (UFW pode cortar o SSH), atualizar pacotes ou reiniciar o servidor.
 - Nunca mostre o `API_TOKEN` inteiro na resposta nem o grave em arquivos do repositório. Se o usuário precisar dele, indique o comando `grep API_TOKEN <app_dir>/.env` para rodar no servidor.
 - `sudo` pede senha: quando precisar, entregue o comando para o usuário rodar.

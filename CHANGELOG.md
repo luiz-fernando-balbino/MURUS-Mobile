@@ -5,7 +5,10 @@ Todas as mudanças relevantes do MURUS (as versões até 1.2.0 foram numeradas d
 
 ## [Não lançado]
 
+## [1.4.0] - 2026-12-06
+
 ### Adicionado
+- Agentes do Claude: `murus-docs` (documentação) e o fluxo obrigatório em `.claude/fluxo-obrigatorio.md` (versão, CHANGELOG e contexto do agente a cada commit aceito); agentes `murus-design`, `murus-server` e `murus-app-security` atualizados.
 - Backup automático, status ao vivo: um cartão na Galeria e na seção de backup mostra o que está acontecendo, com barra de progresso e "Enviando N de M" enquanto envia, "Aguardando Wi-Fi", "Em dia · verificado há 2 min" ou o motivo de uma parada. Notificação de resultado ao terminar ("Backup concluído: N arquivos"), de "Backup verificado" quando você pede e não há nada novo, e de problemas que pedem ação (token, endereço, permissão). A notificação de envio mostra o progresso "N de M". "Fazer backup agora" não interrompe um envio em andamento.
 - Backup automático, acesso parcial: avisa quando o Android liberou só algumas fotos (Android 14+), caso em que fotos novas não entram no backup, e oferece abrir as configurações do Android.
 - Backup automático: nas configurações, liga o envio em segundo plano das fotos e vídeos do celular para o servidor (WorkManager, a cada hora e ao ligar). Só no Wi-Fi por padrão, com opção de incluir o que já existe no celular. Pede acesso às fotos (e à notificação), mostra uma notificação enquanto envia e registra a última verificação e o motivo de qualquer parada. Uma marca d'água evita enviar o mesmo arquivo duas vezes; formatos não suportados são pulados e falhas de rede ou token param e retomam do mesmo ponto. O estado do backup fica fora do backup do Android.

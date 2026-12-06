@@ -2,7 +2,7 @@
 // A cada versão publicada, aumente um dos números e registre a mudança no CHANGELOG.md.
 // O versionCode é derivado (1.3.0 → 10300) e por isso sempre cresce junto.
 val appVersionMajor = 1
-val appVersionMinor = 3
+val appVersionMinor = 4
 val appVersionPatch = 0
 
 plugins {
