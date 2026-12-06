@@ -1,30 +1,37 @@
 package com.luizfb.myapplication.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,11 +41,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luizfb.myapplication.BuildConfig
@@ -57,26 +67,39 @@ import com.luizfb.myapplication.ui.connection.ConnectionViewModelFactory
 import com.luizfb.myapplication.ui.settings.SettingsScreen
 import com.luizfb.myapplication.ui.settings.SettingsViewModel
 import com.luizfb.myapplication.ui.settings.SettingsViewModelFactory
-import com.luizfb.myapplication.ui.theme.Hairline
-import com.luizfb.myapplication.ui.theme.MurusBlack
+import com.luizfb.myapplication.ui.theme.HairlineStrong
 import com.luizfb.myapplication.ui.theme.MurusBlue
+import com.luizfb.myapplication.ui.theme.MurusOnBlue
 import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
+import com.luizfb.myapplication.ui.theme.MurusTheme
+import com.luizfb.myapplication.ui.theme.SurfaceColor
 
-/** Abas da barra inferior. Para uma nova aba, adicione uma entrada e trate-a em [MurusApp]. */
+/**
+ * Abas da barra flutuante, na ordem em que aparecem. Para uma nova aba, adicione uma
+ * entrada e trate-a em [MurusApp]. As Configurações NÃO são uma aba: abrem pela
+ * engrenagem da barra superior.
+ */
 enum class TopLevelDestination(@param:StringRes val label: Int, @param:DrawableRes val icon: Int?) {
-    CONNECTION(R.string.nav_connection, MurusIcons.NavConnection),
     GALLERY(R.string.nav_gallery, MurusIcons.NavGallery),
     FINANCE(R.string.nav_finance, MurusIcons.NavFinance),
-    SETTINGS(R.string.nav_settings, MurusIcons.NavSettings),
+    /** Conexão: o teste de velocidade da rede. */
+    CONNECTION(R.string.nav_connection, MurusIcons.NavConnection),
 }
 
+/** Altura da pílula (item 48 dp + 6 dp de respiro em cima e embaixo). */
 private val NAV_BAR_HEIGHT = 60.dp
+/** Distância entre a pílula e a borda inferior (acima da barra de gestos). */
+private val NAV_BAR_MARGIN = 12.dp
+/** Folga extra para o conteúdo não encostar na pílula. */
+private val NAV_CONTENT_GAP = 8.dp
+private val TOP_BAR_HEIGHT = 48.dp
 
 @Composable
 fun MurusApp() {
     val container = LocalContext.current.appContainer
-    var destination by rememberSaveable { mutableStateOf(TopLevelDestination.CONNECTION) }
+    var destination by rememberSaveable { mutableStateOf(TopLevelDestination.GALLERY) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
 
     // ViewModels criados aqui para sobreviver à troca de aba (o teste continua rodando).
     val connectionViewModel: ConnectionViewModel = viewModel(factory = ConnectionViewModelFactory(container))
@@ -84,119 +107,191 @@ fun MurusApp() {
     // A galeria mantém as mídias já carregadas ao trocar de aba.
     val galleryViewModel: GalleryViewModel = viewModel(factory = GalleryViewModel.Factory(container))
 
+    BackHandler(enabled = showSettings) { showSettings = false }
+
     val navInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    val contentPadding = PaddingValues(bottom = navInset + NAV_BAR_HEIGHT)
+    // Com a barra flutuante visível o conteúdo reserva o espaço dela; nas Configurações não há barra.
+    val contentPadding = PaddingValues(
+        bottom = if (showSettings) navInset else navInset + NAV_BAR_MARGIN + NAV_BAR_HEIGHT + NAV_CONTENT_GAP,
+    )
 
     AppBackground {
-        AnimatedContent(
-            targetState = destination,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "destination",
-        ) { target ->
-            when (target) {
-                TopLevelDestination.CONNECTION -> ConnectionScreen(connectionViewModel, contentPadding)
-                TopLevelDestination.GALLERY -> GalleryScreen(
-                    viewModel = galleryViewModel,
-                    imageLoader = container.imageLoader,
-                    contentPadding = contentPadding,
-                    onOpenSettings = { destination = TopLevelDestination.SETTINGS },
-                )
-                TopLevelDestination.FINANCE -> {
-                    // Criado só ao abrir a aba: o banco financeiro não é aberto sem necessidade.
-                    val financeViewModel: FinanceViewModel = viewModel(factory = FinanceViewModel.Factory(container.finance))
-                    FinanceScreen(financeViewModel, contentPadding)
+        Column(Modifier.fillMaxSize()) {
+            TopBar(
+                showSettings = showSettings,
+                onOpenSettings = { showSettings = true },
+                onBack = { showSettings = false },
+            )
+            // A barra superior já cobre a status bar: as telas não precisam somá-la de novo.
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .consumeWindowInsets(WindowInsets.statusBars)
+            ) {
+                AnimatedContent(
+                    targetState = if (showSettings) null else destination,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    label = "destination",
+                ) { target ->
+                    when (target) {
+                        null -> SettingsScreen(settingsViewModel, contentPadding)
+                        TopLevelDestination.CONNECTION -> ConnectionScreen(connectionViewModel, contentPadding)
+                        TopLevelDestination.GALLERY -> GalleryScreen(
+                            viewModel = galleryViewModel,
+                            imageLoader = container.imageLoader,
+                            contentPadding = contentPadding,
+                            onOpenSettings = { showSettings = true },
+                        )
+                        TopLevelDestination.FINANCE -> {
+                            // Criado só ao abrir a aba: o banco financeiro não é aberto sem necessidade.
+                            val financeViewModel: FinanceViewModel = viewModel(factory = FinanceViewModel.Factory(container.finance))
+                            FinanceScreen(financeViewModel, contentPadding)
+                        }
+                    }
                 }
-                TopLevelDestination.SETTINGS -> SettingsScreen(settingsViewModel, contentPadding)
             }
         }
 
-        // Faixa escura sob a status bar para o conteúdo rolado não competir com o relógio/ícones.
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(MurusBlack)
-        )
-
-        // Versão do app, discreta no canto inferior esquerdo, logo acima da barra.
-        Text(
-            text = stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME),
-            style = MaterialTheme.typography.labelSmall,
-            color = MurusOnDarkMuted.copy(alpha = 0.45f),
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 12.dp, bottom = navInset + NAV_BAR_HEIGHT + 4.dp),
-        )
-
-        BottomBar(
-            current = destination,
-            onSelect = { destination = it },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
+        if (!showSettings) {
+            FloatingNavBar(
+                current = destination,
+                onSelect = { destination = it },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
 }
 
-/** Barra inferior plana, encaixada na base da tela, com indicador azul na aba ativa. */
+/** Barra superior: marca à esquerda e engrenagem das Configurações à direita (ou voltar, dentro delas). */
 @Composable
-private fun BottomBar(
+private fun TopBar(showSettings: Boolean, onOpenSettings: () -> Unit, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .heightIn(min = TOP_BAR_HEIGHT)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        if (showSettings) {
+            IconButton(onClick = onBack) {
+                SlotIcon(
+                    MurusIcons.NavBack,
+                    tint = MurusOnDark,
+                    contentDescription = stringResource(R.string.nav_back),
+                )
+            }
+        } else {
+            Column(modifier = Modifier.padding(start = 12.dp)) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MurusOnDark,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MurusOnDarkMuted,
+                )
+            }
+            IconButton(onClick = onOpenSettings) {
+                SlotIcon(
+                    MurusIcons.NavSettings,
+                    tint = MurusOnDark,
+                    contentDescription = stringResource(R.string.nav_settings),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Barra de navegação flutuante em pílula, inspirada na do Google Fotos: só a aba
+ * selecionada mostra o rótulo, dentro de um destaque azul; as demais mostram só o ícone.
+ * Superfície plana com borda fina, sem sombra.
+ */
+@Composable
+private fun FloatingNavBar(
     current: TopLevelDestination,
     onSelect: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(MurusBlack)
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = NAV_BAR_MARGIN),
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Hairline)
-        )
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(NAV_BAR_HEIGHT - 1.dp)
+                .widthIn(max = 420.dp)
+                .clip(CircleShape)
+                .background(SurfaceColor)
+                .border(1.dp, HairlineStrong, CircleShape)
+                .padding(6.dp)
+                .animateContentSize()
                 .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TopLevelDestination.entries.forEach { item ->
-                val selected = item == current
-                val textColor by animateColorAsState(if (selected) MurusOnDark else MurusOnDarkMuted, label = "navText")
-                val indicator by animateColorAsState(if (selected) MurusBlue else Color.Transparent, label = "navIndicator")
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(item) }),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        Modifier
-                            .width(32.dp)
-                            .height(2.dp)
-                            .background(indicator)
-                    )
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SlotIcon(item.icon, tint = textColor)
-                        Text(
-                            text = stringResource(item.label),
-                            // labelMedium: com 4 abas, "Configurações" precisa caber em ~1/4 da tela.
-                            style = MaterialTheme.typography.labelMedium,
-                            color = textColor,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
+                NavItem(item = item, selected = item == current, onClick = { onSelect(item) })
             }
+        }
+    }
+}
+
+@Composable
+private fun NavItem(item: TopLevelDestination, selected: Boolean, onClick: () -> Unit) {
+    val container by animateColorAsState(if (selected) MurusBlue else SurfaceColor, label = "navContainer")
+    val content = if (selected) MurusOnBlue else MurusOnDarkMuted
+    val label = stringResource(item.label)
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .clip(CircleShape)
+            .background(container)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = if (selected) 16.dp else 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Só o ícone nas abas não selecionadas: o rótulo vai na descrição para leitores de tela.
+        SlotIcon(item.icon, tint = content, size = 24.dp, contentDescription = if (selected) null else label)
+        if (selected) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = content,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF000000, widthDp = 360, heightDp = 120)
+@Composable
+private fun FloatingNavBarPreview() {
+    MurusTheme {
+        AppBackground {
+            FloatingNavBar(current = TopLevelDestination.FINANCE, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFFFFFFF, widthDp = 360, heightDp = 120)
+@Composable
+private fun FloatingNavBarLightPreview() {
+    MurusTheme(darkTheme = false) {
+        AppBackground {
+            FloatingNavBar(current = TopLevelDestination.GALLERY, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 }

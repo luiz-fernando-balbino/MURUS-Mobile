@@ -48,6 +48,7 @@ import com.luizfb.myapplication.ui.theme.MurusBlack
 import com.luizfb.myapplication.ui.theme.MurusCyan
 import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
+import com.luizfb.myapplication.ui.theme.MurusTheme
 import com.luizfb.myapplication.ui.theme.StatusBad
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -80,6 +81,8 @@ fun MediaViewer(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         BackHandler(onBack = onDismiss)
+        // Visualizador sempre escuro (como todo visualizador de fotos), em qualquer tema do app.
+        MurusTheme(darkTheme = true) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -114,6 +117,7 @@ fun MediaViewer(
                 onClose = onDismiss,
                 onDelete = { items.getOrNull(pagerState.currentPage)?.let(onDelete) },
             )
+        }
         }
     }
 }

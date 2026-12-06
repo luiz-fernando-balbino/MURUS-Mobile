@@ -72,6 +72,7 @@ import com.luizfb.myapplication.backup.BackupPermissions
 import com.luizfb.myapplication.backup.BackupSettings
 import com.luizfb.myapplication.data.GaugeScale
 import com.luizfb.myapplication.data.SpeedUnit
+import com.luizfb.myapplication.data.ThemeMode
 import com.luizfb.myapplication.locale.AppLanguage
 import com.luizfb.myapplication.network.ConnectionResult
 import com.luizfb.myapplication.ui.components.AppBackground
@@ -86,6 +87,7 @@ import com.luizfb.myapplication.ui.components.labelRes
 import com.luizfb.myapplication.ui.theme.HairlineStrong
 import com.luizfb.myapplication.ui.theme.MurusBlue
 import com.luizfb.myapplication.ui.theme.MurusCyan
+import com.luizfb.myapplication.ui.theme.MurusOnBlue
 import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
 import com.luizfb.myapplication.ui.theme.MurusTheme
@@ -109,6 +111,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, contentPadding: PaddingValues) 
         state = state,
         contentPadding = contentPadding,
         onLanguage = viewModel::setLanguage,
+        onTheme = viewModel::setThemeMode,
         onUnit = viewModel::setSpeedUnit,
         onScale = viewModel::setGaugeScale,
         onServerUrlChange = viewModel::onServerUrlChange,
@@ -141,6 +144,7 @@ private fun SettingsScreenContent(
     state: SettingsUiState,
     contentPadding: PaddingValues,
     onLanguage: (AppLanguage) -> Unit,
+    onTheme: (ThemeMode) -> Unit,
     onUnit: (SpeedUnit) -> Unit,
     onScale: (GaugeScale) -> Unit,
     onServerUrlChange: (String) -> Unit,
@@ -167,6 +171,19 @@ private fun SettingsScreenContent(
             color = MurusOnDark,
             modifier = Modifier.semantics { heading() },
         )
+
+        SettingsSection(
+            title = R.string.settings_theme_title,
+            description = R.string.settings_theme_desc,
+            iconRes = null,
+        ) {
+            SegmentedOptions(
+                options = ThemeMode.entries,
+                selected = state.settings.themeMode,
+                label = { stringResource(it.labelRes()) },
+                onSelect = onTheme,
+            )
+        }
 
         SettingsSection(
             title = R.string.settings_language_title,
@@ -257,6 +274,13 @@ private fun SettingsScreenContent(
 }
 
 @StringRes
+private fun ThemeMode.labelRes(): Int = when (this) {
+    ThemeMode.SYSTEM -> R.string.theme_system
+    ThemeMode.LIGHT -> R.string.theme_light
+    ThemeMode.DARK -> R.string.theme_dark
+}
+
+@StringRes
 private fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.SYSTEM -> R.string.language_system
     AppLanguage.PORTUGUESE -> R.string.language_pt
@@ -292,6 +316,8 @@ private fun SettingsSection(
 
 @Composable
 private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    val blue = MurusBlue
+    val ringColor = if (selected) blue else HairlineStrong
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -305,8 +331,8 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
             Modifier
                 .size(20.dp)
                 .drawBehind {
-                    drawCircle(if (selected) MurusBlue else HairlineStrong, style = Stroke(1.5.dp.toPx()))
-                    if (selected) drawCircle(MurusBlue, radius = size.minDimension / 4f)
+                    drawCircle(ringColor, style = Stroke(1.5.dp.toPx()))
+                    if (selected) drawCircle(blue, radius = size.minDimension / 4f)
                 }
         )
         Text(
@@ -536,7 +562,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = MurusBlue,
-                checkedThumbColor = MurusOnDark,
+                checkedThumbColor = MurusOnBlue,
                 uncheckedTrackColor = Color.Transparent,
                 uncheckedBorderColor = HairlineStrong,
                 uncheckedThumbColor = MurusOnDarkMuted,
@@ -554,6 +580,7 @@ private fun SettingsScreenPreview() {
                 state = SettingsUiState(),
                 contentPadding = PaddingValues(bottom = 80.dp),
                 onLanguage = {},
+                onTheme = {},
                 onUnit = {},
                 onScale = {},
                 onServerUrlChange = {},

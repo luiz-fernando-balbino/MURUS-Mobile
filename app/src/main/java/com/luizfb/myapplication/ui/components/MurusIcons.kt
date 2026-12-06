@@ -23,16 +23,19 @@ import com.luizfb.myapplication.R
  */
 object MurusIcons {
     /** ic_nav_connection — aba "Conexão" na barra inferior. */
-    @DrawableRes val NavConnection: Int? = null
+    @DrawableRes val NavConnection: Int? = R.drawable.ic_nav_connection
 
     /** ic_nav_gallery — aba "Galeria" na barra inferior. */
-    @DrawableRes val NavGallery: Int? = null
+    @DrawableRes val NavGallery: Int? = R.drawable.ic_nav_gallery
 
     /** ic_nav_finance — aba "Finanças" na barra inferior. */
-    @DrawableRes val NavFinance: Int? = null
+    @DrawableRes val NavFinance: Int? = R.drawable.ic_nav_finance
 
-    /** ic_nav_settings — aba "Configurações" na barra inferior. */
-    @DrawableRes val NavSettings: Int? = null
+    /** ic_nav_settings — engrenagem de "Configurações" na barra superior. */
+    @DrawableRes val NavSettings: Int? = R.drawable.ic_nav_settings
+
+    /** ic_nav_back — voltar (fecha as Configurações) na barra superior. */
+    @DrawableRes val NavBack: Int? = R.drawable.ic_nav_back
 
     /** ic_action_test — botão "Testar". */
     @DrawableRes val ActionTest: Int? = null

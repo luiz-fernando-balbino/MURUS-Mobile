@@ -39,9 +39,29 @@ enum class GaugeScale(val maxMbps: Int) {
     }
 }
 
+/** Aparência do app: segue o sistema (padrão) ou força claro/escuro. */
+enum class ThemeMode(val storageKey: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark");
+
+    /** Resolve se o tema escuro deve ser usado, dado o modo escuro atual do sistema. */
+    fun isDark(systemDark: Boolean): Boolean = when (this) {
+        SYSTEM -> systemDark
+        LIGHT -> false
+        DARK -> true
+    }
+
+    companion object {
+        val DEFAULT = SYSTEM
+        fun fromStorage(key: String?): ThemeMode = entries.firstOrNull { it.storageKey == key } ?: DEFAULT
+    }
+}
+
 data class UserSettings(
     val speedUnit: SpeedUnit = SpeedUnit.DEFAULT,
     val gaugeScale: GaugeScale = GaugeScale.DEFAULT,
+    val themeMode: ThemeMode = ThemeMode.DEFAULT,
 )
 
 /**
@@ -55,6 +75,7 @@ class UserPreferencesRepository(private val context: Context) {
     private object Keys {
         val SPEED_UNIT = stringPreferencesKey("speed_unit")
         val GAUGE_SCALE = intPreferencesKey("gauge_scale_mbps")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     val settings: Flow<UserSettings> = context.murusDataStore.data
@@ -62,12 +83,17 @@ class UserPreferencesRepository(private val context: Context) {
             UserSettings(
                 speedUnit = SpeedUnit.fromStorage(prefs[Keys.SPEED_UNIT]),
                 gaugeScale = GaugeScale.fromStorage(prefs[Keys.GAUGE_SCALE]),
+                themeMode = ThemeMode.fromStorage(prefs[Keys.THEME_MODE]),
             )
         }
         .distinctUntilChanged()
 
     suspend fun setSpeedUnit(unit: SpeedUnit) {
         context.murusDataStore.edit { it[Keys.SPEED_UNIT] = unit.storageKey }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.murusDataStore.edit { it[Keys.THEME_MODE] = mode.storageKey }
     }
 
     suspend fun setGaugeScale(scale: GaugeScale) {

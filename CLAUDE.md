@@ -15,7 +15,7 @@ pelo Tailscale). Código e comentários em **português**; a UI tem pt, en e es.
 - Imagens remotas: Coil 3 (galeria).
 
 ## Estrutura (`app/src/main/java/com/luizfb/myapplication/`)
-- `ui/navigation/MurusApp.kt` — abas da barra inferior (`TopLevelDestination`). Nova aba = nova entrada no enum + `when` em `MurusApp`.
+- `ui/navigation/MurusApp.kt` — abas da barra inferior flutuante (`TopLevelDestination`: Galeria, Finanças, Conexão; Configurações abre pela engrenagem do topo). Nova aba = nova entrada no enum + `when` em `MurusApp`. Tema claro/escuro/sistema em `ui/theme/` (tokens `@Composable`).
 - `ui/<tela>/` — tela Compose + ViewModel + Factory. `ui/components/` — componentes e `MurusIcons` (ícones opcionais, `null` = só texto). `ui/theme/` — cores (`MurusBlue`, `MurusCyan`, `StatusBad`…).
 - `network/MurusApiClient.kt` — cliente do backend MURUS. `network/MediaModels.kt` — modelo de `/media/list`.
 - `data/ServerPreferences.kt` — endereço do servidor e token (criptografado via `data/TokenCipher.kt`, Android Keystore).

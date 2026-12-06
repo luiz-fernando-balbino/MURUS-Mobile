@@ -37,6 +37,7 @@ import com.luizfb.myapplication.ui.components.Panel
 import com.luizfb.myapplication.ui.components.SpeedFormat
 import com.luizfb.myapplication.ui.components.panel
 import com.luizfb.myapplication.ui.components.labelRes
+import com.luizfb.myapplication.ui.theme.HairlineStrong
 import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
 import com.luizfb.myapplication.ui.theme.StatusBad
@@ -143,11 +144,12 @@ private fun QualityMeter(quality: Quality, color: Color) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Quality.entries.forEach { level ->
             val filled = level.ordinal <= quality.ordinal
+            val emptyColor = HairlineStrong
             Box(
                 Modifier
                     .size(width = 34.dp, height = 6.dp)
                     .clip(CircleShape)
-                    .drawBehind { drawRect(if (filled) color else Color.White.copy(alpha = 0.1f)) }
+                    .drawBehind { drawRect(if (filled) color else emptyColor) }
             )
         }
     }

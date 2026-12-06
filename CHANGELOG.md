@@ -5,6 +5,17 @@ Todas as mudanças relevantes do MURUS (as versões até 1.2.0 foram numeradas d
 
 ## [Não lançado]
 
+## [1.5.0] - 2026-12-06
+
+### Adicionado
+- Tema claro e escuro: em Configurações > Aparência, escolha Sistema (padrão), Claro ou Escuro. O app abre já no tema certo e os ícones da barra de status e de gestos acompanham. O visualizador de mídia continua sempre escuro.
+- Barra de navegação flutuante, em pílula arredondada, inspirada no Google Fotos: só a aba selecionada mostra o nome, as outras mostram só o ícone.
+- Versão do app, em fonte pequena e discreta, abaixo do título "MURUS" no topo.
+
+### Alterado
+- A Galeria é a tela de abertura; a ordem das abas é Galeria, Finanças, Conexão.
+- Configurações saiu da barra inferior e abre pela engrenagem no canto superior.
+
 ## [1.4.0] - 2026-12-06
 
 ### Adicionado

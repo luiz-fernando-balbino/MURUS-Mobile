@@ -390,4 +390,11 @@
     <string name="backup_result_title_checked">Backup verificado</string>
     <string name="backup_result_nothing">Nada novo para enviar.</string>
     <string name="backup_result_title_stopped">Backup interrompido</string>
+
+    <string name="settings_theme_title">Aparência</string>
+    <string name="settings_theme_desc">Escolha o tema claro, escuro ou siga o do sistema.</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="nav_back">Voltar</string>
 </resources>

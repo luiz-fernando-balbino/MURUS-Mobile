@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +36,17 @@ import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+
+/** Cores do velocímetro lidas do tema na composição e usadas no desenho. */
+private class GaugeColors(
+    val bezel: Color,
+    val track: Color,
+    val progress: Color,
+    val tickActive: Color,
+    val tickMajor: Color,
+    val needle: Color,
+    val hub: Color,
+)
 
 private const val START_ANGLE = 150f
 private const val SWEEP_ANGLE = 240f
@@ -65,9 +77,18 @@ fun Speedometer(
         needle.animateTo(fraction, spring(dampingRatio = 0.8f, stiffness = 60f))
     }
 
+    val colors = GaugeColors(
+        bezel = Hairline,
+        track = HairlineStrong,
+        progress = MurusBlue,
+        tickActive = MurusCyan,
+        tickMajor = MurusOnDarkMuted,
+        needle = MurusOnDark,
+        hub = MurusBlack,
+    )
     val textMeasurer = rememberTextMeasurer(cacheSize = MAJOR_DIVISIONS + 1)
     val labelStyle = TextStyle(color = MurusOnDarkMuted, fontSize = 12.sp)
-    val labels: List<TextLayoutResult> = remember(maxValue, locale) {
+    val labels: List<TextLayoutResult> = remember(maxValue, locale, labelStyle) {
         (0..MAJOR_DIVISIONS).map { i ->
             textMeasurer.measure(SpeedFormat.gaugeLabel(maxValue * i / MAJOR_DIVISIONS, locale), labelStyle)
         }
@@ -83,37 +104,37 @@ fun Speedometer(
             val center = Offset(size.width / 2f, size.height / 2f)
             val progress = needle.value
 
-            drawBezel(center, radius)
-            drawTrackAndProgress(center, radius - 16.dp.toPx(), progress)
-            drawTicks(center, radius - 30.dp.toPx(), progress)
+            drawBezel(colors, center, radius)
+            drawTrackAndProgress(colors, center, radius - 16.dp.toPx(), progress)
+            drawTicks(colors, center, radius - 30.dp.toPx(), progress)
             labels.forEachIndexed { i, layout ->
                 val angle = START_ANGLE + SWEEP_ANGLE * i / MAJOR_DIVISIONS
                 val pos = pointOnCircle(center, radius - 62.dp.toPx(), angle)
                 drawText(layout, topLeft = Offset(pos.x - layout.size.width / 2f, pos.y - layout.size.height / 2f))
             }
-            drawNeedle(center, radius - 34.dp.toPx(), progress)
+            drawNeedle(colors, center, radius - 34.dp.toPx(), progress)
         }
         content()
     }
 }
 
-private fun DrawScope.drawBezel(center: Offset, radius: Float) {
+private fun DrawScope.drawBezel(c: GaugeColors, center: Offset, radius: Float) {
     // Anel externo fino, sem brilho.
     drawCircle(
-        color = Hairline,
+        color = c.bezel,
         radius = radius - 0.5.dp.toPx(),
         center = center,
         style = Stroke(width = 1.dp.toPx()),
     )
 }
 
-private fun DrawScope.drawTrackAndProgress(center: Offset, radius: Float, progress: Float) {
+private fun DrawScope.drawTrackAndProgress(c: GaugeColors, center: Offset, radius: Float, progress: Float) {
     val topLeft = Offset(center.x - radius, center.y - radius)
     val arcSize = Size(radius * 2, radius * 2)
     val strokeWidth = 6.dp.toPx()
 
     drawArc(
-        color = HairlineStrong,
+        color = c.track,
         startAngle = START_ANGLE,
         sweepAngle = SWEEP_ANGLE,
         useCenter = false,
@@ -123,7 +144,7 @@ private fun DrawScope.drawTrackAndProgress(center: Offset, radius: Float, progre
     )
     if (progress <= 0.001f) return
     drawArc(
-        color = MurusBlue,
+        color = c.progress,
         startAngle = START_ANGLE,
         sweepAngle = SWEEP_ANGLE * progress,
         useCenter = false,
@@ -133,7 +154,7 @@ private fun DrawScope.drawTrackAndProgress(center: Offset, radius: Float, progre
     )
 }
 
-private fun DrawScope.drawTicks(center: Offset, outerRadius: Float, progress: Float) {
+private fun DrawScope.drawTicks(c: GaugeColors, center: Offset, outerRadius: Float, progress: Float) {
     val total = MAJOR_DIVISIONS * MINOR_PER_MAJOR
     val majorLength = 10.dp.toPx()
     val minorLength = 5.dp.toPx()
@@ -142,9 +163,9 @@ private fun DrawScope.drawTicks(center: Offset, outerRadius: Float, progress: Fl
         val tickFraction = i.toFloat() / total
         val angle = START_ANGLE + SWEEP_ANGLE * tickFraction
         val color = when {
-            tickFraction <= progress -> MurusCyan
-            isMajor -> MurusOnDarkMuted
-            else -> HairlineStrong
+            tickFraction <= progress -> c.tickActive
+            isMajor -> c.tickMajor
+            else -> c.track
         }
         drawLine(
             color = color,
@@ -155,14 +176,14 @@ private fun DrawScope.drawTicks(center: Offset, outerRadius: Float, progress: Fl
     }
 }
 
-private fun DrawScope.drawNeedle(center: Offset, length: Float, progress: Float) {
+private fun DrawScope.drawNeedle(c: GaugeColors, center: Offset, length: Float, progress: Float) {
     val angle = START_ANGLE + SWEEP_ANGLE * progress
     val tip = pointOnCircle(center, length, angle)
     val tail = pointOnCircle(center, 12.dp.toPx(), angle + 180f)
-    drawLine(color = MurusOnDark, start = tail, end = tip, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-    drawCircle(color = MurusBlack, radius = 8.dp.toPx(), center = center)
-    drawCircle(color = MurusOnDark, radius = 8.dp.toPx(), center = center, style = Stroke(width = 1.5.dp.toPx()))
-    drawCircle(color = MurusBlue, radius = 3.dp.toPx(), center = center)
+    drawLine(color = c.needle, start = tail, end = tip, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+    drawCircle(color = c.hub, radius = 8.dp.toPx(), center = center)
+    drawCircle(color = c.needle, radius = 8.dp.toPx(), center = center, style = Stroke(width = 1.5.dp.toPx()))
+    drawCircle(color = c.progress, radius = 3.dp.toPx(), center = center)
 }
 
 private fun pointOnCircle(center: Offset, radius: Float, angleDegrees: Float): Offset {

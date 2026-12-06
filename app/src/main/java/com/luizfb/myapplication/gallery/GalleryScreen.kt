@@ -76,6 +76,7 @@ import com.luizfb.myapplication.ui.theme.Hairline
 import com.luizfb.myapplication.ui.theme.MurusBlue
 import com.luizfb.myapplication.ui.theme.MurusCyan
 import com.luizfb.myapplication.ui.theme.MurusNavy
+import com.luizfb.myapplication.ui.theme.MurusOnBlue
 import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
 import com.luizfb.myapplication.ui.theme.StatusBad
@@ -566,7 +567,7 @@ private fun MediaTile(
             Text(
                 text = "✓",
                 style = MaterialTheme.typography.titleMedium,
-                color = MurusOnDark,
+                color = MurusOnBlue,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(6.dp)

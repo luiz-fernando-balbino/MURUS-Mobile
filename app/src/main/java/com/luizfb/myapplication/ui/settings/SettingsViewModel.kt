@@ -10,6 +10,7 @@ import com.luizfb.myapplication.backup.BackupState
 import com.luizfb.myapplication.data.GaugeScale
 import com.luizfb.myapplication.data.ServerPreferences
 import com.luizfb.myapplication.data.SpeedUnit
+import com.luizfb.myapplication.data.ThemeMode
 import com.luizfb.myapplication.data.UserPreferencesRepository
 import com.luizfb.myapplication.data.UserSettings
 import com.luizfb.myapplication.locale.AppLanguage
@@ -87,6 +88,10 @@ class SettingsViewModel(
 
     fun setSpeedUnit(unit: SpeedUnit) {
         viewModelScope.launch { userPreferences.setSpeedUnit(unit) }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { userPreferences.setThemeMode(mode) }
     }
 
     fun setGaugeScale(scale: GaugeScale) {

@@ -390,4 +390,11 @@
     <string name="backup_result_title_checked">Copia comprobada</string>
     <string name="backup_result_nothing">Nada nuevo que enviar.</string>
     <string name="backup_result_title_stopped">Copia detenida</string>
+
+    <string name="settings_theme_title">Apariencia</string>
+    <string name="settings_theme_desc">Elige el tema claro, oscuro o sigue el del sistema.</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="nav_back">Volver</string>
 </resources>

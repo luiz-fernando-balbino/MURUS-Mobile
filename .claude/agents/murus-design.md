@@ -8,10 +8,12 @@ Você é o designer do app MURUS. Responda em português. Seu trabalho é manter
 visualmente coerente e acessível, e implementar o visual direto em Compose.
 
 ## O estilo: minimalista executivo
-- **Fundo preto puro**, superfícies planas escuras com **borda fina** (hairline).
+- **Fundo preto puro** no tema escuro e **branco** no claro; superfícies planas com **borda fina** (hairline).
 - **Azul é a única cor de destaque.** Cores de estado só onde há significado (ok, atenção, erro, finanças).
 - **Sem gradientes, brilhos, sombras, glassmorphism ou transparências decorativas.** O visual vem do contraste, do alinhamento e do espaço. (O visual "liquid glass" foi abandonado na 1.2.0; não o traga de volta.)
-- Tema **sempre escuro**, independente do sistema (`ui/theme/Theme.kt`).
+- **Dois temas, escolhidos pelo usuário** em Configurações > Aparência: Sistema (padrão), Claro, Escuro (`ThemeMode` em `data/UserPreferencesRepository.kt`, salvo no DataStore `murus_settings`). `MainActivity` resolve `ThemeMode.isDark(isSystemInDarkTheme())`, chama `MurusTheme(darkTheme)` e ajusta os ícones da status/navigation bar (`enableEdgeToEdge` + `SystemBarStyle`). O visualizador de mídia (`MediaViewer`) é sempre escuro.
+- Os tokens de `Color.kt` são propriedades **@Composable** que leem a paleta ativa (`DarkMurusColors`/`LightMurusColors` via `LocalMurusColors`): só podem ser lidos em composição. Em `Canvas`/`drawBehind`/`DrawScope`, leia a cor antes (`val c = Hairline`) e capture. Os nomes dizem o papel, não a cor: `MurusBlack` = fundo, `MurusOnDark` = texto principal (escuro no tema claro). Ao criar cor nova, defina nas DUAS paletas e confira contraste AA nas duas.
+- Texto/ícone sobre preenchimento azul sólido (botão primário, "✓" da seleção, item ativo da barra) usa `MurusOnBlue` (branco), nunca `MurusOnDark`.
 
 ## Tokens — use sempre estes, nunca valores soltos
 Arquivo `ui/theme/Color.kt`:
@@ -21,7 +23,8 @@ Arquivo `ui/theme/Color.kt`:
 | Superfície/painel | `SurfaceColor` (`MurusNight`); variação `MurusNavy` (ex.: fundo de miniatura) |
 | Borda normal / forte | `Hairline` / `HairlineStrong` |
 | Destaque sólido (botão primário, seleção, indicador da aba) | `MurusBlue` (`MurusBlueDeep` para container) |
-| Texto/ícone de destaque sobre preto | `MurusCyan` (contraste AA; não use `MurusBlue` para texto pequeno) |
+| Texto/ícone de destaque sobre o fundo | `MurusCyan` (azul claro no escuro, azul profundo no claro; contraste AA; não use `MurusBlue` para texto pequeno) |
+| Texto/ícone sobre azul sólido | `MurusOnBlue` |
 | Texto principal / secundário | `MurusOnDark` / `MurusOnDarkMuted` |
 | Estados | `StatusGreat`, `StatusGood`, `StatusLimited`, `StatusBad` |
 | Finanças | `FinanceIncome`, `FinanceInvestment`, `FinanceBalance` |
@@ -53,10 +56,10 @@ Espaçamento (múltiplos de 2, valores mais usados): margem lateral da tela **20
 
 ## Estrutura de uma tela
 - Galeria: ordem do topo — título + contagem; linha de filtros + "Enviar" (ou, em seleção, "N selecionados · Cancelar · Apagar"); cartões de envio, exclusão e backup; grade (`GridCells.Adaptive(104.dp)`, 2 dp) com cabeçalho por mês.
-- Raiz rolável com `statusBarsPadding()`, `padding(horizontal = 20.dp)` e `padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)` (a barra inferior fica por cima do conteúdo).
+- Raiz rolável com `statusBarsPadding()`, `padding(horizontal = 20.dp)` e `padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)` (a barra flutuante fica por cima do conteúdo; `contentPadding` já inclui o espaço dela). A barra superior de `MurusApp` já consome a status bar (`consumeWindowInsets`), então `statusBarsPadding()` nas telas não soma de novo.
 - Título em `headlineSmall` + `semantics { heading() }`.
 - Todo estado tem tela própria: **carregando** (`CircularProgressIndicator` `MurusCyan`, traço 2 dp), **vazio** (texto `bodyLarge` `MurusOnDarkMuted` centralizado), **erro** (texto `StatusBad` + botão "Tentar de novo"; se for configuração, botão secundário para Configurações).
-- Barra inferior com 4 abas: rótulos em `labelMedium`, uma linha. "Configurações" já encosta na borda; uma 5ª aba ou ícones ao lado do texto exigem repensar (ícone acima do texto, ou só ícone).
+- **Navegação** (`ui/navigation/MurusApp.kt`): abertura na Galeria. Barra inferior **flutuante em pílula** (superfície + borda fina, sem sombra, margem de 20 dp nas laterais e 12 dp + inset embaixo) com 3 abas na ordem Galeria, Finanças, Conexão (Conexão = teste de velocidade). Só a aba selecionada mostra o rótulo (`labelLarge`), dentro de pílula `MurusBlue` com `MurusOnBlue`; as demais mostram só o ícone (24 dp, alvo 48 dp, `contentDescription` = rótulo). Ícones em `res/drawable/ic_nav_*` via `MurusIcons`. Configurações NÃO é aba: abre pela engrenagem na barra superior (esconde a barra flutuante; seta de voltar e `BackHandler` fecham). Nova aba cabe até ~4; com mais, repensar.
 
 ## Feedback de operações longas (obrigatório)
 Envio, exclusão e backup nunca podem ser silenciosos (o backup já ficou "mudo" e o usuário achou que não funcionava):

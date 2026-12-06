@@ -27,6 +27,7 @@ val ShapeSmall = RoundedCornerShape(8.dp)
  * @param accent cor de destaque (seleção ou estado). Quando informada, a
  *   superfície ganha um leve preenchimento e a borda nessa cor.
  */
+@Composable
 fun Modifier.panel(
     shape: Shape = ShapeMedium,
     accent: Color = Color.Transparent,

@@ -406,4 +406,11 @@
     <string name="backup_result_title_checked">Backup checked</string>
     <string name="backup_result_nothing">Nothing new to send.</string>
     <string name="backup_result_title_stopped">Backup stopped</string>
+
+    <string name="settings_theme_title">Appearance</string>
+    <string name="settings_theme_desc">Choose light, dark, or follow the system setting.</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="nav_back">Back</string>
 </resources>

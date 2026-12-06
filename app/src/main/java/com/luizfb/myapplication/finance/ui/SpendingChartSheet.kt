@@ -175,6 +175,11 @@ private fun BarChart(
     val months = history.months
     val ticks = niceTicks(history.maxTotalCents)
     val scaleMax = ticks.last().coerceAtLeast(1L)
+    val hairline = Hairline
+    val hairlineStrong = HairlineStrong
+    val muted = MurusOnDarkMuted
+    val onDark = MurusOnDark
+    val selectedBg = MurusNavy
 
     Canvas(
         modifier = Modifier
@@ -201,8 +206,8 @@ private fun BarChart(
         // Grade recessiva e eixo Y com valores curtos.
         ticks.forEach { tick ->
             val ty = y(tick)
-            drawLine(if (tick == 0L) HairlineStrong else Hairline, Offset(left, ty), Offset(size.width, ty), 1.dp.toPx())
-            drawLabel(textMeasurer, formatter.compactMoney(tick), labelStyle.copy(color = MurusOnDarkMuted), Offset(0f, ty), alignEnd = left - 6.dp.toPx())
+            drawLine(if (tick == 0L) hairlineStrong else hairline, Offset(left, ty), Offset(size.width, ty), 1.dp.toPx())
+            drawLabel(textMeasurer, formatter.compactMoney(tick), labelStyle.copy(color = muted), Offset(0f, ty), alignEnd = left - 6.dp.toPx())
         }
 
         months.forEachIndexed { index, month ->
@@ -210,7 +215,7 @@ private fun BarChart(
             val isSelected = month.month == selected
             if (isSelected) {
                 drawRoundRect(
-                    color = MurusNavy,
+                    color = selectedBg,
                     topLeft = Offset(left + slot * index + 1.dp.toPx(), top - 4.dp.toPx()),
                     size = Size(slot - 2.dp.toPx(), bottom - top + 4.dp.toPx()),
                     cornerRadius = CornerRadius(6.dp.toPx()),
@@ -221,7 +226,7 @@ private fun BarChart(
             drawStackedBar(month, centerX, barWidth, bottom, alpha, ::y)
 
             val monthStyle = labelStyle.copy(
-                color = if (isSelected) MurusOnDark else MurusOnDarkMuted,
+                color = if (isSelected) onDark else muted,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             )
             drawLabel(textMeasurer, formatter.monthShort(month.month), monthStyle, Offset(centerX, bottom + 4.dp.toPx()), centered = true)
@@ -229,7 +234,7 @@ private fun BarChart(
                 drawLabel(
                     textMeasurer,
                     month.month.year.toString(),
-                    labelStyle.copy(color = MurusOnDarkMuted),
+                    labelStyle.copy(color = muted),
                     Offset(centerX, bottom + 18.dp.toPx()),
                     centered = true,
                 )
@@ -239,7 +244,7 @@ private fun BarChart(
                 drawLabel(
                     textMeasurer,
                     formatter.compactMoney(month.totalCents),
-                    labelStyle.copy(color = MurusOnDark, fontWeight = FontWeight.SemiBold),
+                    labelStyle.copy(color = onDark, fontWeight = FontWeight.SemiBold),
                     Offset(centerX, y(month.totalCents) - 16.dp.toPx()),
                     centered = true,
                 )

@@ -298,6 +298,8 @@ private fun PhaseIndicator(test: TestState) {
         else -> R.string.phase_idle
     }
     val progress by animateFloatAsState(if (test.running) test.phaseProgress else 0f, label = "phaseProgress")
+    val trackColor = Hairline
+    val barColor = MurusBlue
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Crossfade(targetState = label, label = "phaseLabel") { res ->
@@ -313,8 +315,8 @@ private fun PhaseIndicator(test: TestState) {
                 .padding(top = 8.dp)
                 .size(width = 140.dp, height = 2.dp)
                 .drawBehind {
-                    if (test.running) drawRect(Hairline)
-                    drawRect(MurusBlue, size = Size(size.width * progress, size.height))
+                    if (test.running) drawRect(trackColor)
+                    drawRect(barColor, size = Size(size.width * progress, size.height))
                 }
         )
     }

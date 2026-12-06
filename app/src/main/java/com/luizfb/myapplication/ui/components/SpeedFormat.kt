@@ -53,6 +53,7 @@ object SpeedFormat {
 }
 
 /** Esmaece o conteúdo que rola por baixo de elementos flutuantes (botão e barra inferior). */
+@androidx.compose.runtime.Composable
 fun Modifier.bottomScrim(): Modifier = this.background(
     Brush.verticalGradient(
         0f to Color.Transparent,

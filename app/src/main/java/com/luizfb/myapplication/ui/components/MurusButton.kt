@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.luizfb.myapplication.ui.theme.HairlineStrong
 import com.luizfb.myapplication.ui.theme.MurusBlue
+import com.luizfb.myapplication.ui.theme.MurusOnBlue
 import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.SurfaceColor
 
@@ -55,7 +56,8 @@ fun MurusButton(
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SlotIcon(iconRes = iconRes, tint = MurusOnDark)
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = MurusOnDark)
+        val content = if (primary) MurusOnBlue else MurusOnDark
+        SlotIcon(iconRes = iconRes, tint = content)
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = content)
     }
 }
