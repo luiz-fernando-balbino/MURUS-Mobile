@@ -34,6 +34,11 @@ entram antes do commit; avise-o do que foi feito no resumo.
 | Rotas do backend usadas pelo app, deploy, erros do servidor, operação | `.claude/agents/murus-server.md` |
 | Token, rede, permissões, manifesto, dados locais, upload/backup/exclusão, dependências | `.claude/agents/murus-app-security.md` |
 | CHANGELOG, README, CLAUDE.md, estrutura dos agentes ou deste fluxo | `.claude/agents/murus-docs.md` |
+| Galeria (`gallery/`, listagem, envio ou exclusão manual, visualizador) | `.claude/agents/murus-gallery.md` |
+| Finanças (`finance/`, regras de fatura/parcela, banco Room) | `.claude/agents/murus-finance.md` |
+| Teste de velocidade e aba Conexão (`speedtest/`, `ui/connection/`) | `.claude/agents/murus-speedtest.md` |
+| Backup automático (`backup/`) | `.claude/agents/murus-backup.md` |
+| Configurações (`ui/settings/`, preferências, idioma, endereço e token) | `.claude/agents/murus-settings.md` |
 Se mexeu em mais de uma área, atualize cada agente correspondente. Se nenhum agente é
 afetado, escreva isso no resumo (não invente atualização). Mudança que altere a estrutura de
 pastas, as rotas ou os comandos também atualiza o `CLAUDE.md`.

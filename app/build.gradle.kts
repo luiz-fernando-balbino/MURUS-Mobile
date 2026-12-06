@@ -3,7 +3,7 @@
 // O versionCode é derivado (1.3.0 → 10300) e por isso sempre cresce junto.
 val appVersionMajor = 1
 val appVersionMinor = 5
-val appVersionPatch = 0
+val appVersionPatch = 1
 
 plugins {
     alias(libs.plugins.android.application)

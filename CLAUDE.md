@@ -36,6 +36,13 @@ pelo Tailscale). Código e comentários em **português**; a UI tem pt, en e es.
 - `murus-server` — operação do servidor e deploy do backend.
 - `murus-app-security` — segurança do app (token, rede, permissões, backup, exclusão).
 - `murus-docs` — documentação (CHANGELOG, CLAUDE.md, contexto dos agentes, versionamento).
+- **Especialistas por tela** — para mudança localizada ou pequena, chame o da área em vez de ler o projeto inteiro; cada um tem o mapa dos seus arquivos, as regras e os testes:
+  - `murus-gallery` — aba Galeria (`gallery/`, listagem/envio/exclusão em `network/`).
+  - `murus-finance` — aba Finanças (`finance/`, Room, regras de fatura e parcela).
+  - `murus-speedtest` — teste de velocidade, aba Conexão (`speedtest/`, `ui/connection/`).
+  - `murus-backup` — backup automático em segundo plano (`backup/`).
+  - `murus-settings` — tela de Configurações (`ui/settings/`, preferências em `data/`, idioma).
+  - Navegação ainda não tem especialista próprio: leia os arquivos citados em "Estrutura".
 - Segurança do backend e do servidor: `murus-server-security`, no repositório do backend.
 - Alterou algo que vai ser commitado? Siga o **fluxo obrigatório** importado no topo deste arquivo (versão + CHANGELOG + contexto do agente respectivo, no mesmo commit).
 

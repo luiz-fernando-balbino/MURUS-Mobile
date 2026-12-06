@@ -16,11 +16,14 @@ Manter a documentação do projeto fiel ao código: quem lê o `CHANGELOG.md`, o
 |---|---|
 | `CHANGELOG.md` | Histórico de versões, uma seção por versão, "Não lançado" no topo |
 | `CLAUDE.md` | Visão geral para o Claude: stack, estrutura de pastas, rotas do backend, convenções, comandos |
-| `.claude/agents/*.md` | Contexto de cada agente (`murus-design`, `murus-server`, `murus-app-security`, este) |
+| `.claude/agents/*.md` | Contexto de cada agente (`murus-design`, `murus-server`, `murus-app-security`, os especialistas por tela `murus-gallery`, `murus-finance`, `murus-speedtest`, `murus-backup`, `murus-settings`, e este) |
 | `.claude/fluxo-obrigatorio.md` | O fluxo que toda alteração commitada precisa seguir |
 | `README.md` | Apresentação pública do projeto (o repositório é público) |
 
 Você **não** altera código-fonte (`app/src/**`), a não ser a versão em `app/build.gradle.kts` quando o fluxo obrigatório mandar.
+
+## Agentes por tela (manter em dia)
+`murus-gallery`, `murus-finance`, `murus-speedtest`, `murus-backup` e `murus-settings` têm, cada um, uma **tabela de arquivos** da sua área. Ao documentar uma alteração, confira se algum arquivo foi criado, renomeado ou apagado e se a tabela do agente ainda é verdadeira (`Glob` na pasta da área). Esses agentes existem para que mudanças pequenas não exijam ler o projeto inteiro: uma tabela desatualizada os faz errar o arquivo. A navegação ainda não tem agente próprio.
 
 ## Regras de escrita
 - Português do Brasil, direto, no presente. Frases curtas; tabelas só quando comparam algo.

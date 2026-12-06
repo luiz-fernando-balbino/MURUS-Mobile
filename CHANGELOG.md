@@ -5,6 +5,11 @@ Todas as mudanças relevantes do MURUS (as versões até 1.2.0 foram numeradas d
 
 ## [Não lançado]
 
+## [1.5.1] - 2026-12-06
+
+### Adicionado
+- Agentes do Claude por tela: `murus-gallery` (Galeria), `murus-finance` (Finanças), `murus-speedtest` (teste de velocidade), `murus-backup` (backup automático) e `murus-settings` (Configurações). Cada um conhece só os arquivos e as regras da sua área, para que alterações pequenas não exijam ler o projeto inteiro; `CLAUDE.md`, o fluxo obrigatório e o `murus-docs` passam a citá-los.
+
 ## [1.5.0] - 2026-12-06
 
 ### Adicionado
