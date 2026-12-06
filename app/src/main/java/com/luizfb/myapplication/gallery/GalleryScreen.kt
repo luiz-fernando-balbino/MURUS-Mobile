@@ -1,6 +1,9 @@
 package com.luizfb.myapplication.gallery
 
 import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -57,6 +61,7 @@ import coil3.request.ImageRequest
 import com.luizfb.myapplication.R
 import com.luizfb.myapplication.network.MediaItem
 import com.luizfb.myapplication.network.MediaType
+import com.luizfb.myapplication.network.UploadFailure
 import com.luizfb.myapplication.ui.components.MurusButton
 import com.luizfb.myapplication.ui.components.MurusButtonStyle
 import com.luizfb.myapplication.ui.components.ShapeSmall
@@ -81,7 +86,13 @@ fun GalleryScreen(
     onOpenSettings: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val upload by viewModel.uploadState.collectAsStateWithLifecycle()
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    // Seletor de fotos do sistema: não exige nenhuma permissão de armazenamento.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        viewModel.upload(uris.map { it.toString() })
+    }
 
     Column(
         modifier = Modifier
@@ -89,7 +100,15 @@ fun GalleryScreen(
             .statusBarsPadding()
             .padding(top = 16.dp),
     ) {
-        GalleryHeader(state, onFilter = viewModel::setFilter)
+        GalleryHeader(
+            state = state,
+            uploading = upload?.running == true,
+            onFilter = viewModel::setFilter,
+            onUpload = {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+            },
+        )
+        upload?.let { UploadBanner(it, onCancel = viewModel::cancelUpload, onDismiss = viewModel::dismissUpload) }
 
         val bottom = contentPadding.calculateBottomPadding()
         when {
@@ -148,7 +167,86 @@ fun GalleryScreen(
 }
 
 @Composable
-private fun GalleryHeader(state: GalleryUiState, onFilter: (GalleryFilter) -> Unit) {
+private fun UploadBanner(upload: UploadUiState, onCancel: () -> Unit, onDismiss: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .clip(ShapeSmall)
+            .border(1.dp, Hairline, ShapeSmall)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (upload.running) {
+            Text(
+                text = stringResource(R.string.gallery_upload_progress, upload.currentIndex, upload.total),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MurusOnDark,
+            )
+            if (upload.currentProgress >= 0f) {
+                LinearProgressIndicator(
+                    progress = { upload.currentProgress },
+                    color = MurusBlue,
+                    trackColor = Hairline,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                LinearProgressIndicator(color = MurusBlue, trackColor = Hairline, modifier = Modifier.fillMaxWidth())
+            }
+            MurusButton(
+                text = stringResource(R.string.gallery_upload_cancel),
+                onClick = onCancel,
+                style = MurusButtonStyle.SECONDARY,
+            )
+        } else {
+            val summary = if (upload.failed == 0) {
+                pluralStringResource(R.plurals.gallery_upload_done, upload.uploaded, upload.uploaded)
+            } else {
+                stringResource(R.string.gallery_upload_partial, upload.uploaded, upload.failed)
+            }
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (upload.failed == 0) MurusOnDark else StatusBad,
+            )
+            upload.firstFailure?.let {
+                Text(
+                    text = uploadFailureText(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MurusOnDarkMuted,
+                )
+            }
+            MurusButton(
+                text = stringResource(R.string.gallery_close),
+                onClick = onDismiss,
+                style = MurusButtonStyle.SECONDARY,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UploadChip(enabled: Boolean, onClick: () -> Unit) {
+    val description = stringResource(R.string.gallery_upload_description)
+    Text(
+        text = stringResource(R.string.gallery_upload),
+        style = MaterialTheme.typography.labelLarge,
+        color = if (enabled) MurusOnDark else MurusOnDarkMuted,
+        modifier = Modifier
+            .clip(ShapeSmall)
+            .border(1.dp, if (enabled) MurusBlue else Hairline, ShapeSmall)
+            .clickable(enabled = enabled, onClickLabel = description, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun GalleryHeader(
+    state: GalleryUiState,
+    uploading: Boolean,
+    onFilter: (GalleryFilter) -> Unit,
+    onUpload: () -> Unit,
+) {
     Column(
         modifier = Modifier.padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -170,7 +268,14 @@ private fun GalleryHeader(state: GalleryUiState, onFilter: (GalleryFilter) -> Un
             }
         }
         if (state.config?.isConfigured == true) {
-            FilterRow(selected = state.filter, onSelect = onFilter)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                FilterRow(selected = state.filter, onSelect = onFilter)
+                UploadChip(enabled = !uploading, onClick = onUpload)
+            }
         }
         Box(Modifier.size(1.dp))
     }
@@ -371,6 +476,20 @@ private fun emptyText(filter: GalleryFilter): String = stringResource(
         GalleryFilter.VIDEOS -> R.string.gallery_empty_videos
     }
 )
+
+@Composable
+private fun uploadFailureText(failure: UploadFailure): String = when (failure) {
+    UploadFailure.UnsupportedFormat -> stringResource(R.string.gallery_upload_error_unsupported)
+    UploadFailure.Unreadable -> stringResource(R.string.gallery_upload_error_unreadable)
+    UploadFailure.TooLarge -> stringResource(R.string.gallery_upload_error_too_large)
+    UploadFailure.Rejected -> stringResource(R.string.gallery_upload_error_rejected)
+    UploadFailure.RateLimited -> stringResource(R.string.gallery_upload_error_rate_limited)
+    UploadFailure.InvalidAddress -> stringResource(R.string.server_error_invalid)
+    UploadFailure.Unauthorized -> stringResource(R.string.server_error_unauthorized)
+    UploadFailure.Unreachable -> stringResource(R.string.server_error_unreachable)
+    UploadFailure.StorageUnavailable -> stringResource(R.string.gallery_error_storage)
+    is UploadFailure.Http -> stringResource(R.string.server_error_http, failure.code)
+}
 
 @Composable
 internal fun errorText(error: GalleryError): String = when (error) {

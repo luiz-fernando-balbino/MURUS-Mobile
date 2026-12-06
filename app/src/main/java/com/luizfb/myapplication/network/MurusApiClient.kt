@@ -3,6 +3,7 @@ package com.luizfb.myapplication.network
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -162,6 +163,63 @@ object MurusApiClient {
         } catch (_: IOException) {
             MediaListResult.Failure(ConnectionResult.Unreachable)
         }
+    }
+
+    /**
+     * Envia um arquivo (POST /media/upload, multipart, campo `file`).
+     *
+     * O conteúdo é lido por [openStream] em streaming (nada fica inteiro na RAM)
+     * e não há nova tentativa automática: repetir um upload parcial duplicaria
+     * o arquivo no servidor.
+     *
+     * @param fileName nome com extensão aceita (veja [UploadRules.uploadFileName])
+     * @param length tamanho em bytes, ou -1 se desconhecido
+     * @param onProgress bytes enviados até agora (chamado fora da thread principal)
+     */
+    suspend fun uploadMedia(
+        baseUrl: String,
+        token: String,
+        fileName: String,
+        mimeType: String,
+        length: Long,
+        openStream: () -> java.io.InputStream?,
+        onProgress: (Long) -> Unit = {},
+    ): UploadResult = withContext(Dispatchers.IO) {
+        if (baseUrl.isBlank()) return@withContext UploadResult.Failure(UploadFailure.InvalidAddress)
+        val base = normalize(baseUrl)
+            ?: return@withContext UploadResult.Failure(UploadFailure.InvalidAddress)
+
+        val body = StreamingRequestBody(mimeType, length, openStream, onProgress)
+        val multipart = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("file", fileName, body)
+            .build()
+        val request = Request.Builder()
+            .url("$base/media/upload")
+            .apply { if (token.isNotBlank()) header("Authorization", "Bearer ${token.trim()}") }
+            .post(multipart)
+            .build()
+
+        try {
+            uploadClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful) UploadResult.Success
+                else UploadResult.Failure(UploadRules.failureForHttp(response.code))
+            }
+        } catch (_: UnreadableSourceException) {
+            UploadResult.Failure(UploadFailure.Unreadable)
+        } catch (_: IOException) {
+            UploadResult.Failure(UploadFailure.Unreachable)
+        }
+    }
+
+    /** Cliente de upload: o servidor só responde depois de gravar e validar o arquivo inteiro. */
+    private val uploadClient: OkHttpClient by lazy {
+        HttpClients.base.newBuilder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(false)
+            .build()
     }
 
     /** Lê `{"storage":"ok"}` do /health; na dúvida, considera o disco disponível. */

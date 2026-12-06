@@ -8,6 +8,8 @@ import com.luizfb.myapplication.network.ConnectionResult
 import com.luizfb.myapplication.network.MediaItem
 import com.luizfb.myapplication.network.MediaListResult
 import com.luizfb.myapplication.network.MediaType
+import com.luizfb.myapplication.network.UploadFailure
+import com.luizfb.myapplication.network.UploadResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,15 +54,84 @@ data class GalleryUiState(
     val sections: List<GallerySection> by lazy { GallerySections.group(items) }
 }
 
+/** Andamento do envio manual de arquivos. `null` no estado da tela = nenhum envio ativo ou pendente de leitura. */
+data class UploadUiState(
+    val running: Boolean = false,
+    val total: Int = 0,
+    /** Enviados com sucesso. */
+    val uploaded: Int = 0,
+    val failed: Int = 0,
+    /** Fração do arquivo atual, de 0f a 1f; -1f quando o tamanho é desconhecido. */
+    val currentProgress: Float = 0f,
+    /** Primeiro motivo de falha, para explicar o resumo final. */
+    val firstFailure: UploadFailure? = null,
+    /** O envio terminou (ou foi cancelado) e o resumo ainda não foi dispensado. */
+    val finished: Boolean = false,
+) {
+    /** Posição (1-based) do arquivo em andamento. */
+    val currentIndex: Int get() = (uploaded + failed + 1).coerceAtMost(total)
+}
+
 class GalleryViewModel(
     private val source: MediaSource,
     private val pageSize: Int = PAGE_SIZE,
+    private val uploader: MediaUploader? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GalleryUiState())
     val uiState: StateFlow<GalleryUiState> = _state.asStateFlow()
 
+    private val _upload = MutableStateFlow<UploadUiState?>(null)
+    val uploadState: StateFlow<UploadUiState?> = _upload.asStateFlow()
+
     private var job: Job? = null
+    private var uploadJob: Job? = null
+
+    /**
+     * Envia os arquivos escolhidos, um de cada vez (poupa banda e memória).
+     * Falhas de conexão/autenticação interrompem o lote; falhas de um arquivo
+     * (formato, tamanho…) só o pulam. Ao final, recarrega a galeria.
+     */
+    fun upload(uris: List<String>) {
+        val uploader = uploader ?: return
+        val config = _state.value.config ?: return
+        if (uris.isEmpty() || !config.isConfigured || _upload.value?.running == true) return
+
+        _upload.value = UploadUiState(running = true, total = uris.size)
+        uploadJob = viewModelScope.launch {
+            try {
+                for (uri in uris) {
+                    _upload.update { it?.copy(currentProgress = 0f) }
+                    val result = uploader.upload(config, uri) { fraction ->
+                        _upload.update { it?.copy(currentProgress = fraction) }
+                    }
+                    when (result) {
+                        UploadResult.Success -> _upload.update { it?.copy(uploaded = it.uploaded + 1) }
+                        is UploadResult.Failure -> {
+                            _upload.update {
+                                it?.copy(failed = it.failed + 1, firstFailure = it.firstFailure ?: result.reason)
+                            }
+                            if (result.reason.stopsBatch) break
+                        }
+                    }
+                }
+            } finally {
+                // Também roda ao cancelar: mostra o resumo do que já foi enviado.
+                _upload.update { it?.copy(running = false, finished = true) }
+                if ((_upload.value?.uploaded ?: 0) > 0) refresh()
+            }
+        }
+    }
+
+    /** Interrompe o envio em andamento (o arquivo atual é abandonado). */
+    fun cancelUpload() {
+        uploadJob?.cancel()
+    }
+
+    /** Fecha o resumo do envio. */
+    fun dismissUpload() {
+        if (_upload.value?.running != true) _upload.value = null
+    }
 
     init {
         viewModelScope.launch {
@@ -148,6 +219,14 @@ class GalleryViewModel(
         }
     }
 
+    /** Falhas que valem para o lote todo: não adianta tentar os próximos arquivos. */
+    private val UploadFailure.stopsBatch: Boolean
+        get() = when (this) {
+            UploadFailure.Unauthorized, UploadFailure.InvalidAddress, UploadFailure.Unreachable,
+            UploadFailure.StorageUnavailable, UploadFailure.RateLimited -> true
+            else -> false
+        }
+
     private fun MediaListResult.toError(): GalleryError = when (this) {
         MediaListResult.MalformedResponse -> GalleryError.MalformedResponse
         is MediaListResult.Failure -> when (val r = reason) {
@@ -167,7 +246,10 @@ class GalleryViewModel(
             require(modelClass.isAssignableFrom(GalleryViewModel::class.java)) {
                 "Unknown ViewModel class: ${modelClass.name}"
             }
-            return GalleryViewModel(RemoteMediaSource(container.serverPreferences)) as T
+            return GalleryViewModel(
+                source = RemoteMediaSource(container.serverPreferences),
+                uploader = container.mediaUploader,
+            ) as T
         }
     }
 

@@ -341,4 +341,19 @@
     <string name="gallery_video_soon">Video playback is coming in a future version.</string>
     <string name="gallery_image_description">Photo from %1$s</string>
     <string name="gallery_video_description">Video from %1$s</string>
+
+    <string name="gallery_upload">Upload</string>
+    <string name="gallery_upload_description">Upload photos and videos to the server</string>
+    <string name="gallery_upload_progress">Uploading %1$d of %2$d…</string>
+    <string name="gallery_upload_cancel">Cancel</string>
+    <plurals name="gallery_upload_done">
+        <item quantity="one">%d file uploaded.</item>
+        <item quantity="other">%d files uploaded.</item>
+    </plurals>
+    <string name="gallery_upload_partial">%1$d uploaded, %2$d failed.</string>
+    <string name="gallery_upload_error_unsupported">Unsupported format. Use JPG, PNG, WebP, GIF, HEIC, MP4, MOV or WebM.</string>
+    <string name="gallery_upload_error_unreadable">Could not read the selected file.</string>
+    <string name="gallery_upload_error_too_large">The file is larger than the server limit.</string>
+    <string name="gallery_upload_error_rejected">The server rejected the file (its content does not match a supported format).</string>
+    <string name="gallery_upload_error_rate_limited">Too many requests. Wait a moment and try again.</string>
 </resources>

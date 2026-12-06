@@ -325,4 +325,19 @@
     <string name="gallery_video_soon">La reproducción de vídeos llegará en una próxima versión.</string>
     <string name="gallery_image_description">Foto de %1$s</string>
     <string name="gallery_video_description">Vídeo de %1$s</string>
+
+    <string name="gallery_upload">Subir</string>
+    <string name="gallery_upload_description">Subir fotos y vídeos al servidor</string>
+    <string name="gallery_upload_progress">Subiendo %1$d de %2$d…</string>
+    <string name="gallery_upload_cancel">Cancelar</string>
+    <plurals name="gallery_upload_done">
+        <item quantity="one">%d archivo subido.</item>
+        <item quantity="other">%d archivos subidos.</item>
+    </plurals>
+    <string name="gallery_upload_partial">%1$d subidos, %2$d con error.</string>
+    <string name="gallery_upload_error_unsupported">Formato no compatible. Usa JPG, PNG, WebP, GIF, HEIC, MP4, MOV o WebM.</string>
+    <string name="gallery_upload_error_unreadable">No se pudo leer el archivo seleccionado.</string>
+    <string name="gallery_upload_error_too_large">El archivo supera el límite del servidor.</string>
+    <string name="gallery_upload_error_rejected">El servidor rechazó el archivo (su contenido no corresponde a un formato compatible).</string>
+    <string name="gallery_upload_error_rate_limited">Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.</string>
 </resources>

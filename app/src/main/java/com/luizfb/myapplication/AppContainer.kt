@@ -27,6 +27,8 @@ import com.luizfb.myapplication.finance.domain.usecase.SetEntityArchivedUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SetInvoicePaidUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SyncInvoiceCyclesUseCase
 import com.luizfb.myapplication.finance.domain.usecase.ToggleExpensePaidUseCase
+import com.luizfb.myapplication.gallery.MediaUploader
+import com.luizfb.myapplication.gallery.RemoteMediaUploader
 import com.luizfb.myapplication.network.MurusApiClient
 import com.luizfb.myapplication.network.NetworkMonitor
 import com.luizfb.myapplication.speedtest.CloudflareSpeedTestEngine
@@ -46,6 +48,7 @@ class AppContainer(context: Context) {
     val networkMonitor by lazy { NetworkMonitor(appContext) }
     val speedTestEngine: SpeedTestEngine by lazy { CloudflareSpeedTestEngine() }
     val finance by lazy { FinanceModule(appContext) }
+    val mediaUploader: MediaUploader by lazy { RemoteMediaUploader(appContext) }
 
     /**
      * Carregador de imagens da galeria. Os arquivos do servidor têm nome UUID
