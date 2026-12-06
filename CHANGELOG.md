@@ -6,6 +6,7 @@ Todas as mudanças relevantes do MURUS (as versões até 1.2.0 foram numeradas d
 ## [Não lançado]
 
 ### Adicionado
+- Galeria: nova aba com as fotos e vídeos do servidor MURUS em grade agrupada por mês, filtros (tudo/fotos/vídeos), carregamento por páginas ao rolar, puxar para atualizar e visualizador em tela cheia com zoom (pinça e toque duplo). Imagens com cache em disco (Coil). A reprodução de vídeos fica para uma próxima versão.
 - Servidor MURUS: campo "Token de acesso" nas configurações. O token é guardado criptografado (Android Keystore) e enviado como `Authorization: Bearer` em todas as chamadas, como exige o backend 0.2.0.
 - Cliente da API: modelo do novo formato de `GET /media/list` (`{ total, limit, offset, items }`) e função `listMedia` com paginação e filtro por tipo, base para a futura galeria.
 

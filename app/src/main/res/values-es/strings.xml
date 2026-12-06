@@ -300,4 +300,29 @@
     <string name="finance_chart_a11y">Gráfico de barras de gastos por mes de %1$s a %2$s, separados por persona. Toca una barra para ver el detalle abajo.</string>
     <string name="finance_chart_future_note">Las barras más claras son meses futuros: cuotas ya registradas.</string>
     <string name="finance_chart_open_month">Abrir este mes</string>
+
+    <!-- Galeria -->
+    <string name="nav_gallery">Galería</string>
+    <string name="gallery_title">Galería</string>
+    <plurals name="gallery_count">
+        <item quantity="one">%d elemento</item>
+        <item quantity="many">%d elementos</item>
+        <item quantity="other">%d elementos</item>
+    </plurals>
+    <string name="gallery_filter_all">Todo</string>
+    <string name="gallery_filter_images">Fotos</string>
+    <string name="gallery_filter_videos">Vídeos</string>
+    <string name="gallery_not_configured">Configura la dirección y el token de acceso del servidor MURUS para ver tu galería.</string>
+    <string name="gallery_open_settings">Abrir ajustes</string>
+    <string name="gallery_retry">Reintentar</string>
+    <string name="gallery_empty">Todavía no hay medios en el servidor.</string>
+    <string name="gallery_empty_images">Todavía no hay fotos en el servidor.</string>
+    <string name="gallery_empty_videos">Todavía no hay vídeos en el servidor.</string>
+    <string name="gallery_error_storage">El almacenamiento de medios del servidor no está disponible (disco desmontado o sin permiso).</string>
+    <string name="gallery_error_malformed">El servidor respondió con un formato inesperado. Actualiza la app o el servidor.</string>
+    <string name="gallery_close">Cerrar</string>
+    <string name="gallery_position">%1$d de %2$d</string>
+    <string name="gallery_video_soon">La reproducción de vídeos llegará en una próxima versión.</string>
+    <string name="gallery_image_description">Foto de %1$s</string>
+    <string name="gallery_video_description">Vídeo de %1$s</string>
 </resources>

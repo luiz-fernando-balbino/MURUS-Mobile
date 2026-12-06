@@ -46,6 +46,8 @@ import com.luizfb.myapplication.R
 import com.luizfb.myapplication.appContainer
 import com.luizfb.myapplication.finance.ui.FinanceScreen
 import com.luizfb.myapplication.finance.ui.FinanceViewModel
+import com.luizfb.myapplication.gallery.GalleryScreen
+import com.luizfb.myapplication.gallery.GalleryViewModel
 import com.luizfb.myapplication.ui.components.AppBackground
 import com.luizfb.myapplication.ui.components.MurusIcons
 import com.luizfb.myapplication.ui.components.SlotIcon
@@ -64,6 +66,7 @@ import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
 /** Abas da barra inferior. Para uma nova aba, adicione uma entrada e trate-a em [MurusApp]. */
 enum class TopLevelDestination(@param:StringRes val label: Int, @param:DrawableRes val icon: Int?) {
     CONNECTION(R.string.nav_connection, MurusIcons.NavConnection),
+    GALLERY(R.string.nav_gallery, MurusIcons.NavGallery),
     FINANCE(R.string.nav_finance, MurusIcons.NavFinance),
     SETTINGS(R.string.nav_settings, MurusIcons.NavSettings),
 }
@@ -78,6 +81,8 @@ fun MurusApp() {
     // ViewModels criados aqui para sobreviver à troca de aba (o teste continua rodando).
     val connectionViewModel: ConnectionViewModel = viewModel(factory = ConnectionViewModelFactory(container))
     val settingsViewModel: SettingsViewModel = viewModel(factory = SettingsViewModelFactory(container))
+    // A galeria mantém as mídias já carregadas ao trocar de aba.
+    val galleryViewModel: GalleryViewModel = viewModel(factory = GalleryViewModel.Factory(container))
 
     val navInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val contentPadding = PaddingValues(bottom = navInset + NAV_BAR_HEIGHT)
@@ -90,6 +95,12 @@ fun MurusApp() {
         ) { target ->
             when (target) {
                 TopLevelDestination.CONNECTION -> ConnectionScreen(connectionViewModel, contentPadding)
+                TopLevelDestination.GALLERY -> GalleryScreen(
+                    viewModel = galleryViewModel,
+                    imageLoader = container.imageLoader,
+                    contentPadding = contentPadding,
+                    onOpenSettings = { destination = TopLevelDestination.SETTINGS },
+                )
                 TopLevelDestination.FINANCE -> {
                     // Criado só ao abrir a aba: o banco financeiro não é aberto sem necessidade.
                     val financeViewModel: FinanceViewModel = viewModel(factory = FinanceViewModel.Factory(container.finance))
@@ -177,9 +188,11 @@ private fun BottomBar(
                         SlotIcon(item.icon, tint = textColor)
                         Text(
                             text = stringResource(item.label),
-                            style = MaterialTheme.typography.labelLarge,
+                            // labelMedium: com 4 abas, "Configurações" precisa caber em ~1/4 da tela.
+                            style = MaterialTheme.typography.labelMedium,
                             color = textColor,
                             maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }

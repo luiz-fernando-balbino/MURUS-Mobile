@@ -56,6 +56,18 @@ object MurusApiClient {
             .build()
     }
 
+    /**
+     * Cliente para baixar arquivos de mídia (fotos e vídeos), com tempo de
+     * leitura maior que o das chamadas de API. Usado pelo carregador de imagens.
+     */
+    val mediaClient: OkHttpClient by lazy {
+        HttpClients.base.newBuilder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
     /** Remove espaços e barras finais; retorna `null` se não for uma URL http(s) válida. */
     fun normalize(baseUrl: String): String? {
         val trimmed = baseUrl.trim().trimEnd('/')

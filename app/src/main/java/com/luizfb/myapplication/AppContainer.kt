@@ -2,6 +2,10 @@ package com.luizfb.myapplication
 
 import android.app.Application
 import android.content.Context
+import coil3.ImageLoader
+import coil3.disk.DiskCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
 import com.luizfb.myapplication.data.ServerPreferences
 import com.luizfb.myapplication.data.UserPreferencesRepository
 import com.luizfb.myapplication.finance.data.RoomFinanceRepository
@@ -23,9 +27,11 @@ import com.luizfb.myapplication.finance.domain.usecase.SetEntityArchivedUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SetInvoicePaidUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SyncInvoiceCyclesUseCase
 import com.luizfb.myapplication.finance.domain.usecase.ToggleExpensePaidUseCase
+import com.luizfb.myapplication.network.MurusApiClient
 import com.luizfb.myapplication.network.NetworkMonitor
 import com.luizfb.myapplication.speedtest.CloudflareSpeedTestEngine
 import com.luizfb.myapplication.speedtest.SpeedTestEngine
+import okio.Path.Companion.toOkioPath
 
 /**
  * Injeção de dependências manual: um único lugar cria as dependências
@@ -40,6 +46,23 @@ class AppContainer(context: Context) {
     val networkMonitor by lazy { NetworkMonitor(appContext) }
     val speedTestEngine: SpeedTestEngine by lazy { CloudflareSpeedTestEngine() }
     val finance by lazy { FinanceModule(appContext) }
+
+    /**
+     * Carregador de imagens da galeria. Os arquivos do servidor têm nome UUID
+     * imutável, então o cache em disco nunca fica desatualizado.
+     */
+    val imageLoader: ImageLoader by lazy {
+        ImageLoader.Builder(appContext)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { MurusApiClient.mediaClient })) }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(appContext.cacheDir.resolve("murus_media").toOkioPath())
+                    .maxSizePercent(0.05)
+                    .build()
+            }
+            .crossfade(true)
+            .build()
+    }
 }
 
 /** Dependências do módulo financeiro, criadas só quando a aba é aberta. */

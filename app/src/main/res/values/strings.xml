@@ -317,4 +317,28 @@
     <string name="finance_chart_open_month">Open this month</string>
     <string name="finance_chart_range" translatable="false">%1$s – %2$s</string>
     <string name="app_version_label" translatable="false">v%1$s</string>
+
+    <!-- Galeria -->
+    <string name="nav_gallery">Gallery</string>
+    <string name="gallery_title">Gallery</string>
+    <plurals name="gallery_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="gallery_filter_all">All</string>
+    <string name="gallery_filter_images">Photos</string>
+    <string name="gallery_filter_videos">Videos</string>
+    <string name="gallery_not_configured">Set up the MURUS server address and access token to see your gallery.</string>
+    <string name="gallery_open_settings">Open settings</string>
+    <string name="gallery_retry">Try again</string>
+    <string name="gallery_empty">No media on the server yet.</string>
+    <string name="gallery_empty_images">No photos on the server yet.</string>
+    <string name="gallery_empty_videos">No videos on the server yet.</string>
+    <string name="gallery_error_storage">The server media storage is unavailable (disk not mounted or no permission).</string>
+    <string name="gallery_error_malformed">The server answered in an unexpected format. Update the app or the server.</string>
+    <string name="gallery_close">Close</string>
+    <string name="gallery_position">%1$d of %2$d</string>
+    <string name="gallery_video_soon">Video playback is coming in a future version.</string>
+    <string name="gallery_image_description">Photo from %1$s</string>
+    <string name="gallery_video_description">Video from %1$s</string>
 </resources>
