@@ -51,3 +51,7 @@ reports/
 # Caso no futuro algum arquivo local guarde o IP/porta do servidor
 # Tailscale ou outras credenciais de ambiente fora do DataStore do app,
 # adicione o padrão correspondente aqui (ex.: local.server.properties).
+
+# ===== Claude Code (arquivos locais, com dados de infraestrutura) =====
+*.local.md
+.claude/settings.local.json
