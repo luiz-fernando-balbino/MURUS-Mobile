@@ -65,6 +65,7 @@ import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import com.luizfb.myapplication.R
+import com.luizfb.myapplication.backup.BackupBanner
 import com.luizfb.myapplication.network.MediaItem
 import com.luizfb.myapplication.network.MediaType
 import com.luizfb.myapplication.network.UploadFailure
@@ -94,6 +95,7 @@ fun GalleryScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val upload by viewModel.uploadState.collectAsStateWithLifecycle()
     val delete by viewModel.deleteState.collectAsStateWithLifecycle()
+    val backup by viewModel.backupState.collectAsStateWithLifecycle()
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     // Itens que aguardam a confirmação do usuário para serem apagados.
     var pendingDelete by remember { mutableStateOf<List<String>?>(null) }
@@ -128,6 +130,8 @@ fun GalleryScreen(
         )
         upload?.let { UploadBanner(it, onCancel = viewModel::cancelUpload, onDismiss = viewModel::dismissUpload) }
         delete?.let { DeleteBanner(it, onDismiss = viewModel::dismissDelete) }
+        // Sinal de que o backup automático está funcionando: progresso, espera ou última verificação.
+        BackupBanner(backup, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
 
         val bottom = contentPadding.calculateBottomPadding()
         when {

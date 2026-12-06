@@ -16,6 +16,8 @@ private fun candidate(id: Long, date: Long = id) = BackupCandidate(id, date, "co
 private class FakeScanner(private val all: List<BackupCandidate>) : MediaScanner {
     override suspend fun nextBatch(after: Watermark, limit: Int) =
         all.filter { after.isBefore(it) }.sortedWith(compareBy({ it.dateAdded }, { it.id })).take(limit)
+
+    override suspend fun count(after: Watermark) = all.count { after.isBefore(it) }
 }
 
 private class FakeStore(var mark: Watermark = Watermark.START) : WatermarkStore {
@@ -141,6 +143,39 @@ class BackupRunnerTest {
     }
 
     @Test
+    fun `informa o progresso com o total previsto, contando tambem os pulados`() {
+        val items = (1L..3L).map { candidate(it) }
+        val uploader = FakeUploader(mapOf("content://media/2" to UploadResult.Failure(UploadFailure.TooLarge)))
+        val seen = mutableListOf<Pair<Int, Int>>()
+
+        runBlocking {
+            BackupRunner(FakeScanner(items), uploader, FakeStore(), batchSize = 2)
+                .run(config) { done, total, _ -> seen += done to total }
+        }
+
+        // done = enviados + pulados, antes de cada arquivo; total = o que havia no início.
+        assertEquals(listOf(0 to 3, 1 to 3, 2 to 3), seen.distinct())
+    }
+
+    @Test
+    fun `se chegam fotos durante o envio o total nunca fica menor que o andamento`() {
+        // O scanner conta 1, mas depois entrega 3: o total exibido acompanha.
+        val items = (1L..3L).map { candidate(it) }
+        val scanner = object : MediaScanner {
+            override suspend fun nextBatch(after: Watermark, limit: Int) =
+                items.filter { after.isBefore(it) }.take(limit)
+            override suspend fun count(after: Watermark) = 1
+        }
+        val totals = mutableListOf<Int>()
+        val dones = mutableListOf<Int>()
+        runBlocking {
+            BackupRunner(scanner, FakeUploader(), FakeStore(), batchSize = 10)
+                .run(config) { done, total, _ -> dones += done; totals += total }
+        }
+        assertTrue(totals.zip(dones).all { (t, d) -> t > d })
+    }
+
+    @Test
     fun `classificacao das falhas`() {
         with(BackupRunner) {
             assertTrue(UploadFailure.TooLarge.isFileProblem)
@@ -155,6 +190,55 @@ class BackupRunnerTest {
     }
 }
 
+class BackupStatusResolverTest {
+    private val on = BackupSettings(enabled = true, wifiOnly = true, lastRunAt = 1_000, lastUploaded = 3)
+
+    @Test
+    fun `desligado nao mostra nada`() {
+        assertEquals(BackupStatus.Disabled, BackupStatusResolver.resolve(BackupSettings(), WorkSnapshot(running = true), true))
+    }
+
+    @Test
+    fun `enviando mostra o andamento`() {
+        val status = BackupStatusResolver.resolve(on, WorkSnapshot(running = true, done = 2, total = 10, fraction = 0.5f), true)
+        assertEquals(BackupStatus.Running(2, 10, 0.5f), status)
+        assertEquals(0.25f, (status as BackupStatus.Running).progress!!, 0.0001f)
+    }
+
+    @Test
+    fun `progresso e desconhecido enquanto conta`() {
+        assertEquals(null, BackupStatus.Running(0, 0, 0f).progress)
+    }
+
+    @Test
+    fun `pedido esperando explica o motivo`() {
+        val pending = WorkSnapshot(requestPending = true)
+        assertEquals(BackupStatus.Waiting(WaitReason.WIFI), BackupStatusResolver.resolve(on, pending, onUnmeteredNetwork = false))
+        assertEquals(BackupStatus.Waiting(WaitReason.QUEUED), BackupStatusResolver.resolve(on, pending, onUnmeteredNetwork = true))
+        assertEquals(
+            BackupStatus.Waiting(WaitReason.RETRY),
+            BackupStatusResolver.resolve(on.copy(lastIssue = BackupIssue.UNREACHABLE), pending, onUnmeteredNetwork = true),
+        )
+        // Sem a regra de Wi-Fi, a rede móvel não é motivo de espera.
+        assertEquals(
+            BackupStatus.Waiting(WaitReason.QUEUED),
+            BackupStatusResolver.resolve(on.copy(wifiOnly = false), pending, onUnmeteredNetwork = false),
+        )
+    }
+
+    @Test
+    fun `parado mostra o resultado da ultima verificacao`() {
+        assertEquals(
+            BackupStatus.Idle(1_000, 3, null),
+            BackupStatusResolver.resolve(on, WorkSnapshot(), true),
+        )
+        assertEquals(
+            BackupStatus.Idle(1_000, 0, BackupIssue.UNAUTHORIZED),
+            BackupStatusResolver.resolve(on.copy(lastUploaded = 0, lastIssue = BackupIssue.UNAUTHORIZED), WorkSnapshot(), true),
+        )
+    }
+}
+
 class BackupPermissionsTest {
     @Test
     fun `permissoes por versao do Android`() {
@@ -166,6 +250,20 @@ class BackupPermissionsTest {
         assertTrue("android.permission.READ_MEDIA_VISUAL_USER_SELECTED" in BackupPermissions.media(sdk = 34))
         assertTrue(BackupPermissions.notifications(sdk = 32).isEmpty())
         assertEquals(listOf("android.permission.POST_NOTIFICATIONS"), BackupPermissions.notifications(sdk = 33))
+    }
+
+    @Test
+    fun `nivel de acesso as fotos`() {
+        val onlySelected = { p: String -> p == "android.permission.READ_MEDIA_VISUAL_USER_SELECTED" }
+        val images = { p: String -> p == "android.permission.READ_MEDIA_IMAGES" }
+        val storage = { p: String -> p == "android.permission.READ_EXTERNAL_STORAGE" }
+
+        assertEquals(MediaAccess.PARTIAL, BackupPermissions.accessLevel(sdk = 34, isGranted = onlySelected))
+        assertEquals(MediaAccess.FULL, BackupPermissions.accessLevel(sdk = 34, isGranted = images))
+        assertEquals(MediaAccess.NONE, BackupPermissions.accessLevel(sdk = 34) { false })
+        assertEquals(MediaAccess.FULL, BackupPermissions.accessLevel(sdk = 33, isGranted = images))
+        assertEquals(MediaAccess.FULL, BackupPermissions.accessLevel(sdk = 30, isGranted = storage))
+        assertEquals(MediaAccess.NONE, BackupPermissions.accessLevel(sdk = 30) { false })
     }
 
     @Test

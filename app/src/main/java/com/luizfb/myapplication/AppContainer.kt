@@ -6,6 +6,7 @@ import coil3.ImageLoader
 import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.luizfb.myapplication.backup.BackupMonitor
 import com.luizfb.myapplication.backup.BackupPreferences
 import com.luizfb.myapplication.backup.BackupScheduler
 import com.luizfb.myapplication.backup.MediaScanner
@@ -58,6 +59,7 @@ class AppContainer(context: Context) {
     val mediaRemover: MediaRemover by lazy { RemoteMediaRemover() }
     val backupPreferences by lazy { BackupPreferences(appContext) }
     val backupScheduler by lazy { BackupScheduler(appContext) }
+    val backupMonitor by lazy { BackupMonitor(appContext, backupPreferences) }
     val mediaScanner: MediaScanner by lazy { MediaStoreScanner(appContext) }
 
     /**

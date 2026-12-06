@@ -1,9 +1,11 @@
 package com.luizfb.myapplication.ui.settings
 
 import com.luizfb.myapplication.ui.components.ShapeSmall
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
-import android.text.format.DateUtils
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -62,7 +64,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luizfb.myapplication.BuildConfig
 import com.luizfb.myapplication.R
-import com.luizfb.myapplication.backup.BackupIssue
+import com.luizfb.myapplication.backup.BackupState
+import com.luizfb.myapplication.backup.BackupStatus
+import com.luizfb.myapplication.backup.BackupStatusContent
+import com.luizfb.myapplication.backup.MediaAccess
 import com.luizfb.myapplication.backup.BackupPermissions
 import com.luizfb.myapplication.backup.BackupSettings
 import com.luizfb.myapplication.data.GaugeScale
@@ -121,6 +126,13 @@ fun SettingsScreen(viewModel: SettingsViewModel, contentPadding: PaddingValues) 
         onBackupWifiOnly = viewModel::setBackupWifiOnly,
         onBackupIncludeExisting = viewModel::setBackupIncludeExisting,
         onBackupNow = viewModel::backupNow,
+        onOpenAppSettings = {
+            // Acesso parcial só se corrige nas configurações do Android (o diálogo não reaparece).
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        },
     )
 }
 
@@ -138,6 +150,7 @@ private fun SettingsScreenContent(
     onBackupWifiOnly: (Boolean) -> Unit,
     onBackupIncludeExisting: (Boolean) -> Unit,
     onBackupNow: () -> Unit,
+    onOpenAppSettings: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -212,11 +225,13 @@ private fun SettingsScreenContent(
         ) {
             BackupSection(
                 backup = state.backup,
+                backupState = state.backupState,
                 permissionDenied = state.backupPermissionDenied,
                 onEnabled = onBackupEnabled,
                 onWifiOnly = onBackupWifiOnly,
                 onIncludeExisting = onBackupIncludeExisting,
                 onBackupNow = onBackupNow,
+                onOpenAppSettings = onOpenAppSettings,
             )
         }
 
@@ -439,11 +454,13 @@ private fun ServerSection(
 @Composable
 private fun BackupSection(
     backup: BackupSettings,
+    backupState: BackupState,
     permissionDenied: Boolean,
     onEnabled: (Boolean) -> Unit,
     onWifiOnly: (Boolean) -> Unit,
     onIncludeExisting: (Boolean) -> Unit,
     onBackupNow: () -> Unit,
+    onOpenAppSettings: () -> Unit,
 ) {
     SwitchRow(
         label = stringResource(R.string.backup_enable),
@@ -474,39 +491,21 @@ private fun BackupSection(
     }
 
     if (backup.enabled) {
-        val status = when {
-            backup.lastRunAt == 0L -> stringResource(R.string.backup_status_never)
-            else -> stringResource(
-                R.string.backup_status_last,
-                DateUtils.getRelativeTimeSpanString(
-                    backup.lastRunAt,
-                    System.currentTimeMillis(),
-                    DateUtils.MINUTE_IN_MILLIS,
-                ).toString(),
-                backup.lastUploaded,
+        BackupStatusContent(backupState)
+        if (backupState.access != MediaAccess.FULL) {
+            MurusButton(
+                text = stringResource(R.string.backup_open_app_settings),
+                onClick = onOpenAppSettings,
+                style = MurusButtonStyle.SECONDARY,
             )
-        }
-        Text(status, style = MaterialTheme.typography.bodyMedium, color = MurusOnDarkMuted)
-        backup.lastIssue?.let {
-            Text(backupIssueText(it), style = MaterialTheme.typography.bodyMedium, color = StatusBad)
         }
         MurusButton(
             text = stringResource(R.string.backup_now),
             onClick = onBackupNow,
             style = MurusButtonStyle.SECONDARY,
+            enabled = backupState.status !is BackupStatus.Running,
         )
     }
-}
-
-@Composable
-private fun backupIssueText(issue: BackupIssue): String = when (issue) {
-    BackupIssue.UNAUTHORIZED -> stringResource(R.string.server_error_unauthorized)
-    BackupIssue.INVALID_ADDRESS -> stringResource(R.string.backup_issue_address)
-    BackupIssue.UNREACHABLE -> stringResource(R.string.server_error_unreachable)
-    BackupIssue.STORAGE -> stringResource(R.string.gallery_error_storage)
-    BackupIssue.RATE_LIMITED -> stringResource(R.string.gallery_upload_error_rate_limited)
-    BackupIssue.HTTP -> stringResource(R.string.backup_issue_http)
-    BackupIssue.PERMISSION -> stringResource(R.string.backup_issue_permission)
 }
 
 @Composable
@@ -564,6 +563,7 @@ private fun SettingsScreenPreview() {
                 onBackupWifiOnly = {},
                 onBackupIncludeExisting = {},
                 onBackupNow = {},
+                onOpenAppSettings = {},
             )
         }
     }

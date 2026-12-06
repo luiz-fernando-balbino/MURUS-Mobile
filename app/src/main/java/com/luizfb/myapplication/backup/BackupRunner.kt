@@ -9,6 +9,9 @@ import com.luizfb.myapplication.network.UploadResult
 interface MediaScanner {
     /** Até [limit] candidatos posteriores a [after], do mais antigo para o mais novo. */
     suspend fun nextBatch(after: Watermark, limit: Int): List<BackupCandidate>
+
+    /** Quantos candidatos há depois de [after] (para mostrar "3 de 12"). */
+    suspend fun count(after: Watermark): Int
 }
 
 /** Onde a marca d'água fica guardada entre execuções. */
@@ -54,23 +57,29 @@ class BackupRunner(
 ) {
 
     /**
-     * @param onProgress enviados nesta execução e fração do arquivo atual (-1f se desconhecida)
+     * @param onProgress arquivos já tratados, total previsto e fração do arquivo atual
+     *   (-1f se desconhecida). Chamado com `done = 0` logo no início, quando há o que enviar.
      */
     suspend fun run(
         config: ServerConfig,
-        onProgress: (uploaded: Int, fraction: Float) -> Unit = { _, _ -> },
+        onProgress: (done: Int, total: Int, fraction: Float) -> Unit = { _, _, _ -> },
     ): BackupOutcome {
         var watermark = store.watermark()
         var uploaded = 0
         var skipped = 0
+
+        val planned = scanner.count(watermark)
+        if (planned == 0) return BackupOutcome.Completed(0, 0)
+        // Fotos que chegam durante o envio fazem o total real passar do previsto.
+        fun total() = maxOf(planned, uploaded + skipped + 1)
 
         while (true) {
             val batch = scanner.nextBatch(watermark, batchSize).filter { watermark.isBefore(it) }
             if (batch.isEmpty()) return BackupOutcome.Completed(uploaded, skipped)
 
             for (candidate in batch) {
-                onProgress(uploaded, 0f)
-                val result = uploader.upload(config, candidate.uri) { onProgress(uploaded, it) }
+                onProgress(uploaded + skipped, total(), 0f)
+                val result = uploader.upload(config, candidate.uri) { onProgress(uploaded + skipped, total(), it) }
                 when {
                     result is UploadResult.Success -> uploaded++
                     result is UploadResult.Failure && result.reason.isFileProblem -> skipped++

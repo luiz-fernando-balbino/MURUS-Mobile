@@ -349,14 +349,13 @@
     <string name="backup_include_existing_hint">Sem isto, só entram as fotos e vídeos adicionados daqui em diante.</string>
     <string name="backup_now">Fazer backup agora</string>
     <string name="backup_status_never">Nenhuma verificação foi feita ainda.</string>
-    <string name="backup_status_last">Última verificação: %1$s · %2$d enviados</string>
     <string name="backup_permission_denied">Permita o acesso às fotos e vídeos para ligar o backup.</string>
     <string name="backup_issue_address">Informe o endereço do servidor na seção acima.</string>
     <string name="backup_issue_http">O servidor retornou um erro. O backup tentará de novo mais tarde.</string>
     <string name="backup_issue_permission">Backup pausado: o acesso às fotos e vídeos foi removido.</string>
     <string name="backup_notification_channel">Backup automático</string>
     <string name="backup_notification_title">Fazendo backup no MURUS</string>
-    <string name="backup_notification_text">%1$d enviados</string>
+    <string name="backup_notification_text">Enviando %1$d de %2$d</string>
 
     <string name="gallery_delete">Apagar</string>
     <string name="gallery_cancel">Cancelar</string>
@@ -372,4 +371,23 @@
     <string name="gallery_delete_message">Os arquivos serão apagados definitivamente do servidor MURUS e não poderão ser recuperados. As cópias neste celular não são afetadas.</string>
     <string name="gallery_delete_progress">Apagando %1$d de %2$d…</string>
     <string name="gallery_delete_partial">%1$d apagados, %2$d com falha.</string>
+
+    <string name="backup_status_running">Enviando %1$d de %2$d…</string>
+    <string name="backup_status_checking">Procurando fotos e vídeos novos…</string>
+    <string name="backup_status_waiting_wifi">Aguardando o Wi-Fi para iniciar o backup.</string>
+    <string name="backup_status_retry">A última tentativa falhou. Tentando de novo em instantes.</string>
+    <string name="backup_status_queued">Backup solicitado. Começando em instantes…</string>
+    <string name="backup_status_uptodate">Em dia · verificado %1$s · nada novo</string>
+    <string name="backup_status_uptodate_sent">Em dia · verificado %1$s · %2$d enviados</string>
+    <string name="backup_access_partial">O Android só deixa o app ver as fotos que você selecionou, então fotos novas não entrarão no backup. Permita o acesso a todas as fotos nas configurações do Android.</string>
+    <string name="backup_open_app_settings">Abrir configurações do Android</string>
+    <string name="backup_result_channel">Resultado do backup</string>
+    <string name="backup_result_title_done">Backup concluído</string>
+    <plurals name="backup_result_text">
+        <item quantity="one">%d arquivo enviado ao seu servidor MURUS.</item>
+        <item quantity="other">%d arquivos enviados ao seu servidor MURUS.</item>
+    </plurals>
+    <string name="backup_result_title_checked">Backup verificado</string>
+    <string name="backup_result_nothing">Nada novo para enviar.</string>
+    <string name="backup_result_title_stopped">Backup interrompido</string>
 </resources>

@@ -10,6 +10,29 @@ import kotlinx.coroutines.withContext
 class MediaStoreScanner(context: Context) : MediaScanner {
     private val resolver = context.applicationContext.contentResolver
 
+    private val selection = "(${MediaStore.Files.FileColumns.MEDIA_TYPE}=? OR " +
+        "${MediaStore.Files.FileColumns.MEDIA_TYPE}=?) AND " +
+        "(${MediaStore.Files.FileColumns.DATE_ADDED}>? OR " +
+        "(${MediaStore.Files.FileColumns.DATE_ADDED}=? AND ${MediaStore.Files.FileColumns._ID}>?))"
+
+    private fun args(after: Watermark) = arrayOf(
+        MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
+        MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString(),
+        after.dateAdded.toString(),
+        after.dateAdded.toString(),
+        after.id.toString(),
+    )
+
+    override suspend fun count(after: Watermark): Int = withContext(Dispatchers.IO) {
+        resolver.query(
+            MediaStore.Files.getContentUri("external"),
+            arrayOf(MediaStore.Files.FileColumns._ID),
+            selection,
+            args(after),
+            null,
+        )?.use { it.count } ?: 0
+    }
+
     override suspend fun nextBatch(after: Watermark, limit: Int): List<BackupCandidate> =
         withContext(Dispatchers.IO) {
             val projection = arrayOf(
@@ -17,17 +40,7 @@ class MediaStoreScanner(context: Context) : MediaScanner {
                 MediaStore.Files.FileColumns.DATE_ADDED,
                 MediaStore.Files.FileColumns.MEDIA_TYPE,
             )
-            val selection = "(${MediaStore.Files.FileColumns.MEDIA_TYPE}=? OR " +
-                "${MediaStore.Files.FileColumns.MEDIA_TYPE}=?) AND " +
-                "(${MediaStore.Files.FileColumns.DATE_ADDED}>? OR " +
-                "(${MediaStore.Files.FileColumns.DATE_ADDED}=? AND ${MediaStore.Files.FileColumns._ID}>?))"
-            val args = arrayOf(
-                MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
-                MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString(),
-                after.dateAdded.toString(),
-                after.dateAdded.toString(),
-                after.id.toString(),
-            )
+            val args = args(after)
             val sort = "${MediaStore.Files.FileColumns.DATE_ADDED} ASC, ${MediaStore.Files.FileColumns._ID} ASC"
 
             val result = ArrayList<BackupCandidate>()

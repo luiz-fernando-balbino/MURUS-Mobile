@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.luizfb.myapplication.AppContainer
+import com.luizfb.myapplication.backup.BackupState
 import com.luizfb.myapplication.network.ConnectionResult
 import com.luizfb.myapplication.network.DeleteResult
 import com.luizfb.myapplication.network.MediaItem
@@ -12,9 +13,13 @@ import com.luizfb.myapplication.network.MediaType
 import com.luizfb.myapplication.network.UploadFailure
 import com.luizfb.myapplication.network.UploadResult
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -92,6 +97,7 @@ class GalleryViewModel(
     private val pageSize: Int = PAGE_SIZE,
     private val uploader: MediaUploader? = null,
     private val remover: MediaRemover? = null,
+    backupState: Flow<BackupState> = flowOf(BackupState()),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GalleryUiState())
@@ -99,6 +105,10 @@ class GalleryViewModel(
 
     private val _upload = MutableStateFlow<UploadUiState?>(null)
     val uploadState: StateFlow<UploadUiState?> = _upload.asStateFlow()
+
+    /** Status ao vivo do backup automático, mostrado no topo da galeria. */
+    val backupState: StateFlow<BackupState> =
+        backupState.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BackupState())
 
     /** `null` = sem exclusão em andamento nem falha para mostrar. */
     private val _delete = MutableStateFlow<DeleteUiState?>(null)
@@ -352,6 +362,7 @@ class GalleryViewModel(
                 source = RemoteMediaSource(container.serverPreferences),
                 uploader = container.mediaUploader,
                 remover = container.mediaRemover,
+                backupState = container.backupMonitor.state,
             ) as T
         }
     }

@@ -46,6 +46,78 @@ enum class BackupIssue {
     PERMISSION,
 }
 
+/** Quanto das fotos e vídeos o Android deixa o app ver. */
+enum class MediaAccess {
+    FULL,
+    /** Android 14+: o usuário liberou só algumas fotos; fotos novas não aparecem para o backup. */
+    PARTIAL,
+    NONE,
+}
+
+/** Por que um backup pedido ainda não começou. */
+enum class WaitReason {
+    /** "Somente no Wi-Fi" e o celular não está num Wi-Fi. */
+    WIFI,
+    /** A última tentativa falhou e uma nova está agendada. */
+    RETRY,
+    QUEUED,
+}
+
+/** O que o backup está fazendo agora, para a tela mostrar. */
+sealed interface BackupStatus {
+    data object Disabled : BackupStatus
+
+    /** Enviando. [total] 0 = ainda contando. */
+    data class Running(val done: Int, val total: Int, val fraction: Float) : BackupStatus {
+        /** Progresso geral de 0f a 1f, ou `null` se ainda não dá para saber. */
+        val progress: Float?
+            get() = if (total <= 0) null else ((done + fraction.coerceIn(0f, 1f)) / total).coerceIn(0f, 1f)
+    }
+
+    data class Waiting(val reason: WaitReason) : BackupStatus
+
+    /** Parado, com o resultado da última verificação. */
+    data class Idle(val lastRunAt: Long, val lastUploaded: Int, val issue: BackupIssue?) : BackupStatus
+}
+
+/** Status do backup e acesso às fotos, como a tela mostra. */
+data class BackupState(
+    val status: BackupStatus = BackupStatus.Disabled,
+    val access: MediaAccess = MediaAccess.FULL,
+)
+
+/** O que o WorkManager informa sobre o backup. */
+data class WorkSnapshot(
+    val running: Boolean = false,
+    /** Um backup pedido (ao ligar ou "Fazer backup agora") ainda não começou. */
+    val requestPending: Boolean = false,
+    val done: Int = 0,
+    val total: Int = 0,
+    val fraction: Float = 0f,
+) {
+    companion object {
+        const val KEY_DONE = "done"
+        const val KEY_TOTAL = "total"
+        const val KEY_FRACTION = "fraction"
+    }
+}
+
+object BackupStatusResolver {
+    /** Junta configurações, WorkManager e rede no status que a tela mostra. */
+    fun resolve(settings: BackupSettings, work: WorkSnapshot, onUnmeteredNetwork: Boolean): BackupStatus = when {
+        !settings.enabled -> BackupStatus.Disabled
+        work.running -> BackupStatus.Running(work.done, work.total, work.fraction)
+        work.requestPending -> BackupStatus.Waiting(
+            when {
+                settings.wifiOnly && !onUnmeteredNetwork -> WaitReason.WIFI
+                settings.lastIssue != null -> WaitReason.RETRY
+                else -> WaitReason.QUEUED
+            }
+        )
+        else -> BackupStatus.Idle(settings.lastRunAt, settings.lastUploaded, settings.lastIssue)
+    }
+}
+
 data class BackupSettings(
     val enabled: Boolean = false,
     /** Só envia em redes sem franquia (Wi-Fi). Ligado por padrão: vídeos são pesados. */

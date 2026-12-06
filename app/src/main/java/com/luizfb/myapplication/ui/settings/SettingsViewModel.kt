@@ -2,9 +2,11 @@ package com.luizfb.myapplication.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.luizfb.myapplication.backup.BackupMonitor
 import com.luizfb.myapplication.backup.BackupPreferences
 import com.luizfb.myapplication.backup.BackupScheduler
 import com.luizfb.myapplication.backup.BackupSettings
+import com.luizfb.myapplication.backup.BackupState
 import com.luizfb.myapplication.data.GaugeScale
 import com.luizfb.myapplication.data.ServerPreferences
 import com.luizfb.myapplication.data.SpeedUnit
@@ -36,6 +38,8 @@ data class SettingsUiState(
     val apiToken: String = "",
     val serverStatus: ServerStatus = ServerStatus.Idle,
     val backup: BackupSettings = BackupSettings(),
+    /** Status ao vivo do backup (enviando, esperando, última verificação, acesso às fotos). */
+    val backupState: BackupState = BackupState(),
     /** O usuário recusou o acesso às fotos ao tentar ligar o backup. */
     val backupPermissionDenied: Boolean = false,
 )
@@ -45,6 +49,7 @@ class SettingsViewModel(
     private val serverPreferences: ServerPreferences,
     private val backupPreferences: BackupPreferences,
     private val backupScheduler: BackupScheduler,
+    private val backupMonitor: BackupMonitor,
 ) : ViewModel() {
 
     private val language = MutableStateFlow(AppLanguageManager.current())
@@ -58,9 +63,9 @@ class SettingsViewModel(
         language,
         combine(serverUrl, apiToken, ::Pair),
         serverStatus,
-        combine(backupPreferences.settings, backupPermissionDenied, ::Pair),
-    ) { settings, language, (url, token), status, (backup, denied) ->
-        SettingsUiState(settings, language, url, token, status, backup, denied)
+        combine(backupPreferences.settings, backupMonitor.state, backupPermissionDenied, ::Triple),
+    ) { settings, language, (url, token), status, (backup, backupState, denied) ->
+        SettingsUiState(settings, language, url, token, status, backup, backupState, denied)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {

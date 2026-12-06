@@ -16,6 +16,7 @@ class SettingsViewModelFactory(
                 serverPreferences = container.serverPreferences,
                 backupPreferences = container.backupPreferences,
                 backupScheduler = container.backupScheduler,
+                backupMonitor = container.backupMonitor,
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
