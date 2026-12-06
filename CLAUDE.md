@@ -26,6 +26,12 @@ pelo Tailscale). Código e comentários em **português**; a UI tem pt, en e es.
 - O Node fecha conexões ociosas após 5 s: o cliente usa `retryOnConnectionFailure(true)` — não remover.
 - Para dúvidas ou operações no servidor (deploy, logs, PM2, disco), use o agente **`murus-server`**.
 
+## Design
+Estilo "minimalista executivo": fundo preto, superfícies planas com borda fina, azul como
+único destaque, sem gradientes nem sombras. Use os tokens de `ui/theme/` e os componentes de
+`ui/components/`. Para criar ou revisar telas, componentes, cores, tipografia ou acessibilidade,
+use o agente **`murus-design`**.
+
 ## Convenções
 - Todo texto visível vai em `res/values/strings.xml` **e** `values-pt` e `values-es`. Nada de texto fixo em Compose.
 - Versão em `app/build.gradle.kts` (`appVersionMajor/Minor/Patch`); registre mudanças no `CHANGELOG.md` (seção "Não lançado" até publicar).
