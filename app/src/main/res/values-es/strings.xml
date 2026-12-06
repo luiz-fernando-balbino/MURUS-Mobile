@@ -340,4 +340,36 @@
     <string name="gallery_upload_error_too_large">El archivo supera el límite del servidor.</string>
     <string name="gallery_upload_error_rejected">El servidor rechazó el archivo (su contenido no corresponde a un formato compatible).</string>
     <string name="gallery_upload_error_rate_limited">Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.</string>
+
+    <string name="settings_backup_title">Copia de seguridad automática</string>
+    <string name="settings_backup_desc">Envía las fotos y vídeos de este teléfono a tu servidor MURUS en segundo plano.</string>
+    <string name="backup_enable">Hacer copia automáticamente</string>
+    <string name="backup_wifi_only">Solo con Wi-Fi</string>
+    <string name="backup_include_existing">Incluir lo que ya está en este teléfono</string>
+    <string name="backup_include_existing_hint">Sin esto, solo se copian las fotos y vídeos añadidos a partir de ahora.</string>
+    <string name="backup_now">Hacer copia ahora</string>
+    <string name="backup_status_never">Todavía no se ha hecho ninguna comprobación.</string>
+    <string name="backup_status_last">Última comprobación: %1$s · %2$d enviados</string>
+    <string name="backup_permission_denied">Permite el acceso a fotos y vídeos para activar la copia.</string>
+    <string name="backup_issue_address">Indica la dirección del servidor en la sección anterior.</string>
+    <string name="backup_issue_http">El servidor devolvió un error. La copia lo intentará de nuevo más tarde.</string>
+    <string name="backup_issue_permission">Copia en pausa: se quitó el acceso a fotos y vídeos.</string>
+    <string name="backup_notification_channel">Copia de seguridad automática</string>
+    <string name="backup_notification_title">Copia a MURUS en curso</string>
+    <string name="backup_notification_text">%1$d enviados</string>
+
+    <string name="gallery_delete">Eliminar</string>
+    <string name="gallery_cancel">Cancelar</string>
+    <string name="gallery_select">Seleccionar</string>
+    <plurals name="gallery_selected">
+        <item quantity="one">%d seleccionado</item>
+        <item quantity="other">%d seleccionados</item>
+    </plurals>
+    <plurals name="gallery_delete_title">
+        <item quantity="one">¿Eliminar %d elemento?</item>
+        <item quantity="other">¿Eliminar %d elementos?</item>
+    </plurals>
+    <string name="gallery_delete_message">Los archivos se eliminarán definitivamente del servidor MURUS y no se podrán recuperar. Las copias en este teléfono no se ven afectadas.</string>
+    <string name="gallery_delete_progress">Eliminando %1$d de %2$d…</string>
+    <string name="gallery_delete_partial">%1$d eliminados, %2$d con error.</string>
 </resources>

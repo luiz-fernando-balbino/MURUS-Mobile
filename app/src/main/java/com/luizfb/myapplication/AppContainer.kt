@@ -6,6 +6,10 @@ import coil3.ImageLoader
 import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.luizfb.myapplication.backup.BackupPreferences
+import com.luizfb.myapplication.backup.BackupScheduler
+import com.luizfb.myapplication.backup.MediaScanner
+import com.luizfb.myapplication.backup.MediaStoreScanner
 import com.luizfb.myapplication.data.ServerPreferences
 import com.luizfb.myapplication.data.UserPreferencesRepository
 import com.luizfb.myapplication.finance.data.RoomFinanceRepository
@@ -27,7 +31,9 @@ import com.luizfb.myapplication.finance.domain.usecase.SetEntityArchivedUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SetInvoicePaidUseCase
 import com.luizfb.myapplication.finance.domain.usecase.SyncInvoiceCyclesUseCase
 import com.luizfb.myapplication.finance.domain.usecase.ToggleExpensePaidUseCase
+import com.luizfb.myapplication.gallery.MediaRemover
 import com.luizfb.myapplication.gallery.MediaUploader
+import com.luizfb.myapplication.gallery.RemoteMediaRemover
 import com.luizfb.myapplication.gallery.RemoteMediaUploader
 import com.luizfb.myapplication.network.MurusApiClient
 import com.luizfb.myapplication.network.NetworkMonitor
@@ -49,6 +55,10 @@ class AppContainer(context: Context) {
     val speedTestEngine: SpeedTestEngine by lazy { CloudflareSpeedTestEngine() }
     val finance by lazy { FinanceModule(appContext) }
     val mediaUploader: MediaUploader by lazy { RemoteMediaUploader(appContext) }
+    val mediaRemover: MediaRemover by lazy { RemoteMediaRemover() }
+    val backupPreferences by lazy { BackupPreferences(appContext) }
+    val backupScheduler by lazy { BackupScheduler(appContext) }
+    val mediaScanner: MediaScanner by lazy { MediaStoreScanner(appContext) }
 
     /**
      * Carregador de imagens da galeria. Os arquivos do servidor têm nome UUID

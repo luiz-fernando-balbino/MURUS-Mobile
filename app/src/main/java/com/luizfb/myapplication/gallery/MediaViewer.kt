@@ -48,6 +48,7 @@ import com.luizfb.myapplication.ui.theme.MurusBlack
 import com.luizfb.myapplication.ui.theme.MurusCyan
 import com.luizfb.myapplication.ui.theme.MurusOnDark
 import com.luizfb.myapplication.ui.theme.MurusOnDarkMuted
+import com.luizfb.myapplication.ui.theme.StatusBad
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -62,6 +63,7 @@ fun MediaViewer(
     config: ServerConfig,
     imageLoader: ImageLoader,
     onNearEnd: () -> Unit,
+    onDelete: (MediaItem) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val pagerState = rememberPagerState(initialPage = initialIndex) { items.size }
@@ -110,13 +112,14 @@ fun MediaViewer(
                 position = pagerState.currentPage + 1,
                 count = items.size,
                 onClose = onDismiss,
+                onDelete = { items.getOrNull(pagerState.currentPage)?.let(onDelete) },
             )
         }
     }
 }
 
 @Composable
-private fun ViewerTopBar(item: MediaItem?, position: Int, count: Int, onClose: () -> Unit) {
+private fun ViewerTopBar(item: MediaItem?, position: Int, count: Int, onClose: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
     val dateFormatter = remember { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT) }
     Row(
@@ -146,6 +149,9 @@ private fun ViewerTopBar(item: MediaItem?, position: Int, count: Int, onClose: (
                     color = MurusOnDarkMuted,
                 )
             }
+        }
+        TextButton(onClick = onDelete, enabled = item != null) {
+            Text(stringResource(R.string.gallery_delete), color = StatusBad)
         }
     }
 }

@@ -1,6 +1,8 @@
 package com.luizfb.myapplication.gallery
 
 import com.luizfb.myapplication.data.ServerPreferences
+import com.luizfb.myapplication.network.DeleteResult
+import com.luizfb.myapplication.network.MediaItem
 import com.luizfb.myapplication.network.MediaListResult
 import com.luizfb.myapplication.network.MediaType
 import com.luizfb.myapplication.network.MurusApiClient
@@ -22,6 +24,16 @@ interface MediaSource {
     val config: Flow<ServerConfig>
 
     suspend fun page(config: ServerConfig, offset: Int, limit: Int, type: MediaType?): MediaListResult
+}
+
+/** Apaga mídias do servidor. Interface para permitir testes sem rede. */
+interface MediaRemover {
+    suspend fun delete(config: ServerConfig, item: MediaItem): DeleteResult
+}
+
+class RemoteMediaRemover : MediaRemover {
+    override suspend fun delete(config: ServerConfig, item: MediaItem): DeleteResult =
+        MurusApiClient.deleteMedia(config.baseUrl, config.token, item.url)
 }
 
 class RemoteMediaSource(preferences: ServerPreferences) : MediaSource {

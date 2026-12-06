@@ -1,11 +1,14 @@
 package com.luizfb.myapplication.gallery
 
 import android.text.format.Formatter
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,10 +28,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +54,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -87,7 +93,16 @@ fun GalleryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val upload by viewModel.uploadState.collectAsStateWithLifecycle()
+    val delete by viewModel.deleteState.collectAsStateWithLifecycle()
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Itens que aguardam a confirmação do usuário para serem apagados.
+    var pendingDelete by remember { mutableStateOf<List<String>?>(null) }
+
+    // Sem itens (ex.: apagou o último), o visualizador fecha e não reabre sozinho depois.
+    LaunchedEffect(state.items.isEmpty()) {
+        if (state.items.isEmpty()) viewerIndex = null
+    }
+    BackHandler(enabled = state.selected.isNotEmpty(), onBack = viewModel::clearSelection)
 
     // Seletor de fotos do sistema: não exige nenhuma permissão de armazenamento.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
@@ -103,12 +118,16 @@ fun GalleryScreen(
         GalleryHeader(
             state = state,
             uploading = upload?.running == true,
+            selectedCount = state.selected.size,
+            onDeleteSelected = { pendingDelete = state.selected.toList() },
+            onClearSelection = viewModel::clearSelection,
             onFilter = viewModel::setFilter,
             onUpload = {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
             },
         )
         upload?.let { UploadBanner(it, onCancel = viewModel::cancelUpload, onDismiss = viewModel::dismissUpload) }
+        delete?.let { DeleteBanner(it, onDismiss = viewModel::dismissDelete) }
 
         val bottom = contentPadding.calculateBottomPadding()
         when {
@@ -146,6 +165,7 @@ fun GalleryScreen(
                         bottomPadding = bottom,
                         onLoadMore = viewModel::loadMore,
                         onOpen = { viewerIndex = it },
+                        onToggleSelection = viewModel::toggleSelection,
                     )
                 }
             }
@@ -161,8 +181,83 @@ fun GalleryScreen(
             config = config,
             imageLoader = imageLoader,
             onNearEnd = viewModel::loadMore,
+            onDelete = { pendingDelete = listOf(it.filename) },
             onDismiss = { viewerIndex = null },
         )
+    }
+
+    pendingDelete?.let { names ->
+        ConfirmDeleteDialog(
+            count = names.size,
+            onConfirm = {
+                pendingDelete = null
+                viewModel.delete(names)
+            },
+            onDismiss = { pendingDelete = null },
+        )
+    }
+}
+
+@Composable
+private fun ConfirmDeleteDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MurusNavy,
+        title = {
+            Text(
+                pluralStringResource(R.plurals.gallery_delete_title, count, count),
+                color = MurusOnDark,
+            )
+        },
+        text = {
+            Text(stringResource(R.string.gallery_delete_message), color = MurusOnDarkMuted)
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.gallery_delete), color = StatusBad)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.gallery_cancel), color = MurusCyan)
+            }
+        },
+    )
+}
+
+@Composable
+private fun DeleteBanner(delete: DeleteUiState, onDismiss: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .clip(ShapeSmall)
+            .border(1.dp, Hairline, ShapeSmall)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (delete.running) {
+            Text(
+                text = stringResource(R.string.gallery_delete_progress, delete.currentIndex, delete.total),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MurusOnDark,
+            )
+            LinearProgressIndicator(color = MurusBlue, trackColor = Hairline, modifier = Modifier.fillMaxWidth())
+        } else {
+            Text(
+                text = stringResource(R.string.gallery_delete_partial, delete.deleted, delete.failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = StatusBad,
+            )
+            delete.firstFailure?.let {
+                Text(text = errorText(it), style = MaterialTheme.typography.bodySmall, color = MurusOnDarkMuted)
+            }
+            MurusButton(
+                text = stringResource(R.string.gallery_close),
+                onClick = onDismiss,
+                style = MurusButtonStyle.SECONDARY,
+            )
+        }
     }
 }
 
@@ -226,6 +321,20 @@ private fun UploadBanner(upload: UploadUiState, onCancel: () -> Unit, onDismiss:
 }
 
 @Composable
+private fun HeaderChip(text: String, textColor: Color, borderColor: Color, onClick: () -> Unit) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = textColor,
+        modifier = Modifier
+            .clip(ShapeSmall)
+            .border(1.dp, borderColor, ShapeSmall)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
 private fun UploadChip(enabled: Boolean, onClick: () -> Unit) {
     val description = stringResource(R.string.gallery_upload_description)
     Text(
@@ -244,6 +353,9 @@ private fun UploadChip(enabled: Boolean, onClick: () -> Unit) {
 private fun GalleryHeader(
     state: GalleryUiState,
     uploading: Boolean,
+    selectedCount: Int,
+    onDeleteSelected: () -> Unit,
+    onClearSelection: () -> Unit,
     onFilter: (GalleryFilter) -> Unit,
     onUpload: () -> Unit,
 ) {
@@ -267,7 +379,23 @@ private fun GalleryHeader(
                 )
             }
         }
-        if (state.config?.isConfigured == true) {
+        if (selectedCount > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = pluralStringResource(R.plurals.gallery_selected, selectedCount, selectedCount),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MurusOnDark,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HeaderChip(stringResource(R.string.gallery_cancel), MurusOnDarkMuted, Hairline, onClearSelection)
+                    HeaderChip(stringResource(R.string.gallery_delete), StatusBad, StatusBad, onDeleteSelected)
+                }
+            }
+        } else if (state.config?.isConfigured == true) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -317,6 +445,7 @@ private fun MediaGrid(
     bottomPadding: androidx.compose.ui.unit.Dp,
     onLoadMore: () -> Unit,
     onOpen: (Int) -> Unit,
+    onToggleSelection: (String) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
     LoadMoreEffect(gridState, state.items.size, onLoadMore)
@@ -342,7 +471,16 @@ private fun MediaGrid(
             section.items.forEachIndexed { offset, item ->
                 val index = section.firstIndex + offset
                 item(key = item.filename) {
-                    MediaTile(item, config, imageLoader, onClick = { onOpen(index) })
+                    val selecting = state.selected.isNotEmpty()
+                    MediaTile(
+                        item = item,
+                        config = config,
+                        imageLoader = imageLoader,
+                        selected = item.filename in state.selected,
+                        // Durante a seleção, tocar marca/desmarca em vez de abrir.
+                        onClick = { if (selecting) onToggleSelection(item.filename) else onOpen(index) },
+                        onLongClick = { onToggleSelection(item.filename) },
+                    )
                 }
             }
         }
@@ -367,8 +505,16 @@ private fun LoadMoreEffect(gridState: LazyGridState, itemCount: Int, onLoadMore:
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MediaTile(item: MediaItem, config: ServerConfig, imageLoader: ImageLoader, onClick: () -> Unit) {
+private fun MediaTile(
+    item: MediaItem,
+    config: ServerConfig,
+    imageLoader: ImageLoader,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     val description = stringResource(
         if (item.type == MediaType.VIDEO) R.string.gallery_video_description else R.string.gallery_image_description,
         GallerySections.label(item.period),
@@ -377,7 +523,13 @@ private fun MediaTile(item: MediaItem, config: ServerConfig, imageLoader: ImageL
         modifier = Modifier
             .aspectRatio(1f)
             .background(MurusNavy)
-            .clickable(onClickLabel = description, onClick = onClick),
+            .combinedClickable(
+                onClickLabel = description,
+                onClick = onClick,
+                onLongClickLabel = stringResource(R.string.gallery_select),
+                onLongClick = onLongClick,
+            )
+            .semantics { this.selected = selected },
     ) {
         if (item.type == MediaType.VIDEO) {
             Column(
@@ -398,6 +550,25 @@ private fun MediaTile(item: MediaItem, config: ServerConfig, imageLoader: ImageL
                 imageLoader = imageLoader,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (selected) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(MurusBlue.copy(alpha = 0.28f))
+                    .border(3.dp, MurusBlue)
+            )
+            Text(
+                text = "✓",
+                style = MaterialTheme.typography.titleMedium,
+                color = MurusOnDark,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .clip(ShapeSmall)
+                    .background(MurusBlue)
+                    .padding(horizontal = 6.dp),
             )
         }
     }

@@ -1,6 +1,11 @@
 package com.luizfb.myapplication.ui.settings
 
 import com.luizfb.myapplication.ui.components.ShapeSmall
+import android.content.pm.PackageManager
+import android.os.Build
+import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,6 +31,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
@@ -49,9 +58,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luizfb.myapplication.BuildConfig
 import com.luizfb.myapplication.R
+import com.luizfb.myapplication.backup.BackupIssue
+import com.luizfb.myapplication.backup.BackupPermissions
+import com.luizfb.myapplication.backup.BackupSettings
 import com.luizfb.myapplication.data.GaugeScale
 import com.luizfb.myapplication.data.SpeedUnit
 import com.luizfb.myapplication.locale.AppLanguage
@@ -76,6 +89,17 @@ import com.luizfb.myapplication.ui.theme.StatusBad
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel, contentPadding: PaddingValues) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // Pede acesso às fotos (e à notificação do backup) antes de ligar o backup.
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val granted = BackupPermissions.hasMediaAccess { permission ->
+            result[permission] == true ||
+                ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+        }
+        if (granted) viewModel.setBackupEnabled(true) else viewModel.onBackupPermissionDenied()
+    }
+
     SettingsScreenContent(
         state = state,
         contentPadding = contentPadding,
@@ -85,6 +109,18 @@ fun SettingsScreen(viewModel: SettingsViewModel, contentPadding: PaddingValues) 
         onServerUrlChange = viewModel::onServerUrlChange,
         onApiTokenChange = viewModel::onApiTokenChange,
         onTestServer = viewModel::testServer,
+        onBackupEnabled = { enabled ->
+            if (enabled) {
+                val permissions = BackupPermissions.media(Build.VERSION.SDK_INT) +
+                    BackupPermissions.notifications(Build.VERSION.SDK_INT)
+                permissionLauncher.launch(permissions.toTypedArray())
+            } else {
+                viewModel.setBackupEnabled(false)
+            }
+        },
+        onBackupWifiOnly = viewModel::setBackupWifiOnly,
+        onBackupIncludeExisting = viewModel::setBackupIncludeExisting,
+        onBackupNow = viewModel::backupNow,
     )
 }
 
@@ -98,6 +134,10 @@ private fun SettingsScreenContent(
     onServerUrlChange: (String) -> Unit,
     onApiTokenChange: (String) -> Unit,
     onTestServer: () -> Unit,
+    onBackupEnabled: (Boolean) -> Unit,
+    onBackupWifiOnly: (Boolean) -> Unit,
+    onBackupIncludeExisting: (Boolean) -> Unit,
+    onBackupNow: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -163,6 +203,21 @@ private fun SettingsScreenContent(
             iconRes = MurusIcons.SettingsServer,
         ) {
             ServerSection(state, onServerUrlChange, onApiTokenChange, onTestServer)
+        }
+
+        SettingsSection(
+            title = R.string.settings_backup_title,
+            description = R.string.settings_backup_desc,
+            iconRes = null,
+        ) {
+            BackupSection(
+                backup = state.backup,
+                permissionDenied = state.backupPermissionDenied,
+                onEnabled = onBackupEnabled,
+                onWifiOnly = onBackupWifiOnly,
+                onIncludeExisting = onBackupIncludeExisting,
+                onBackupNow = onBackupNow,
+            )
         }
 
         Column(
@@ -381,6 +436,116 @@ private fun ServerSection(
     }
 }
 
+@Composable
+private fun BackupSection(
+    backup: BackupSettings,
+    permissionDenied: Boolean,
+    onEnabled: (Boolean) -> Unit,
+    onWifiOnly: (Boolean) -> Unit,
+    onIncludeExisting: (Boolean) -> Unit,
+    onBackupNow: () -> Unit,
+) {
+    SwitchRow(
+        label = stringResource(R.string.backup_enable),
+        checked = backup.enabled,
+        onChange = onEnabled,
+    )
+    SwitchRow(
+        label = stringResource(R.string.backup_wifi_only),
+        checked = backup.wifiOnly,
+        onChange = onWifiOnly,
+    )
+    // Só faz sentido antes do primeiro backup: depois, a marca d'água já existe.
+    if (!backup.started) {
+        SwitchRow(
+            label = stringResource(R.string.backup_include_existing),
+            hint = stringResource(R.string.backup_include_existing_hint),
+            checked = backup.includeExisting,
+            onChange = onIncludeExisting,
+        )
+    }
+
+    if (permissionDenied) {
+        Text(
+            stringResource(R.string.backup_permission_denied),
+            style = MaterialTheme.typography.bodyMedium,
+            color = StatusBad,
+        )
+    }
+
+    if (backup.enabled) {
+        val status = when {
+            backup.lastRunAt == 0L -> stringResource(R.string.backup_status_never)
+            else -> stringResource(
+                R.string.backup_status_last,
+                DateUtils.getRelativeTimeSpanString(
+                    backup.lastRunAt,
+                    System.currentTimeMillis(),
+                    DateUtils.MINUTE_IN_MILLIS,
+                ).toString(),
+                backup.lastUploaded,
+            )
+        }
+        Text(status, style = MaterialTheme.typography.bodyMedium, color = MurusOnDarkMuted)
+        backup.lastIssue?.let {
+            Text(backupIssueText(it), style = MaterialTheme.typography.bodyMedium, color = StatusBad)
+        }
+        MurusButton(
+            text = stringResource(R.string.backup_now),
+            onClick = onBackupNow,
+            style = MurusButtonStyle.SECONDARY,
+        )
+    }
+}
+
+@Composable
+private fun backupIssueText(issue: BackupIssue): String = when (issue) {
+    BackupIssue.UNAUTHORIZED -> stringResource(R.string.server_error_unauthorized)
+    BackupIssue.INVALID_ADDRESS -> stringResource(R.string.backup_issue_address)
+    BackupIssue.UNREACHABLE -> stringResource(R.string.server_error_unreachable)
+    BackupIssue.STORAGE -> stringResource(R.string.gallery_error_storage)
+    BackupIssue.RATE_LIMITED -> stringResource(R.string.gallery_upload_error_rate_limited)
+    BackupIssue.HTTP -> stringResource(R.string.backup_issue_http)
+    BackupIssue.PERMISSION -> stringResource(R.string.backup_issue_permission)
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, hint: String? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (checked) MurusOnDark else MurusOnDarkMuted,
+            )
+            if (hint != null) {
+                Text(text = hint, style = MaterialTheme.typography.bodySmall, color = MurusOnDarkMuted)
+            }
+        }
+        // O toque é tratado pela linha inteira (toggleable); o Switch é só visual.
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = MurusBlue,
+                checkedThumbColor = MurusOnDark,
+                uncheckedTrackColor = Color.Transparent,
+                uncheckedBorderColor = HairlineStrong,
+                uncheckedThumbColor = MurusOnDarkMuted,
+            ),
+        )
+    }
+}
+
 @Preview(showBackground = true, backgroundColor = 0xFF000000, heightDp = 1000)
 @Composable
 private fun SettingsScreenPreview() {
@@ -395,6 +560,10 @@ private fun SettingsScreenPreview() {
                 onServerUrlChange = {},
                 onApiTokenChange = {},
                 onTestServer = {},
+                onBackupEnabled = {},
+                onBackupWifiOnly = {},
+                onBackupIncludeExisting = {},
+                onBackupNow = {},
             )
         }
     }

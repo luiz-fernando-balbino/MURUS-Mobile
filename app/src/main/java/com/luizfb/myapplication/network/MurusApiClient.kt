@@ -36,6 +36,12 @@ sealed interface MediaListResult {
     data object MalformedResponse : MediaListResult
 }
 
+/** Resultado de [MurusApiClient.deleteMedia]. */
+sealed interface DeleteResult {
+    data object Success : DeleteResult
+    data class Failure(val reason: ConnectionResult) : DeleteResult
+}
+
 /**
  * Cliente HTTP do backend MURUS (NestJS 0.2.0+).
  *
@@ -166,6 +172,37 @@ object MurusApiClient {
     }
 
     /**
+     * Apaga uma mídia do servidor, de forma definitiva (DELETE /media/file/ANO/MES/arquivo).
+     *
+     * @param mediaPath o `url` do item da listagem, ex.: "/media/file/2026/12/<uuid>.jpg"
+     */
+    suspend fun deleteMedia(baseUrl: String, token: String, mediaPath: String): DeleteResult =
+        withContext(Dispatchers.IO) {
+            if (baseUrl.isBlank()) return@withContext DeleteResult.Failure(ConnectionResult.EmptyAddress)
+            val base = normalize(baseUrl)
+                ?: return@withContext DeleteResult.Failure(ConnectionResult.InvalidAddress)
+            // Só rotas de arquivo de mídia: nunca monta um DELETE para outro caminho do servidor.
+            if (!mediaPath.startsWith(MEDIA_FILE_PREFIX) || ".." in mediaPath) {
+                return@withContext DeleteResult.Failure(ConnectionResult.HttpError(400))
+            }
+
+            val request = authorizedRequest(base, mediaPath, token).newBuilder().delete().build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    when {
+                        // 404: já não existe, que é o resultado que o usuário queria.
+                        response.isSuccessful || response.code == 404 -> DeleteResult.Success
+                        response.code == 401 -> DeleteResult.Failure(ConnectionResult.Unauthorized)
+                        response.code == 503 -> DeleteResult.Failure(ConnectionResult.StorageUnavailable)
+                        else -> DeleteResult.Failure(ConnectionResult.HttpError(response.code))
+                    }
+                }
+            } catch (_: IOException) {
+                DeleteResult.Failure(ConnectionResult.Unreachable)
+            }
+        }
+
+    /**
      * Envia um arquivo (POST /media/upload, multipart, campo `file`).
      *
      * O conteúdo é lido por [openStream] em streaming (nada fica inteiro na RAM)
@@ -226,6 +263,8 @@ object MurusApiClient {
     private fun readStorageOk(response: Response): Boolean = runCatching {
         JSONObject(response.body.string()).optString("storage", "ok") == "ok"
     }.getOrDefault(true)
+
+    private const val MEDIA_FILE_PREFIX = "/media/file/"
 
     const val DEFAULT_PAGE_SIZE = 100
     const val MAX_PAGE_SIZE = 500

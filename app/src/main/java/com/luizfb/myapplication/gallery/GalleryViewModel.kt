@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.luizfb.myapplication.AppContainer
 import com.luizfb.myapplication.network.ConnectionResult
+import com.luizfb.myapplication.network.DeleteResult
 import com.luizfb.myapplication.network.MediaItem
 import com.luizfb.myapplication.network.MediaListResult
 import com.luizfb.myapplication.network.MediaType
@@ -49,6 +50,8 @@ data class GalleryUiState(
     val error: GalleryError? = null,
     /** Erro ao carregar as páginas seguintes (rodapé com "tentar de novo"). */
     val loadMoreError: GalleryError? = null,
+    /** `filename` dos itens marcados para apagar (modo de seleção). */
+    val selected: Set<String> = emptySet(),
 ) {
     val notConfigured: Boolean get() = config != null && !config.isConfigured
     val sections: List<GallerySection> by lazy { GallerySections.group(items) }
@@ -72,10 +75,23 @@ data class UploadUiState(
     val currentIndex: Int get() = (uploaded + failed + 1).coerceAtMost(total)
 }
 
+/** Andamento da exclusão de mídias do servidor. */
+data class DeleteUiState(
+    val running: Boolean = false,
+    val total: Int = 0,
+    val deleted: Int = 0,
+    val failed: Int = 0,
+    val firstFailure: GalleryError? = null,
+) {
+    /** Posição (1-based) do item em andamento. */
+    val currentIndex: Int get() = (deleted + failed + 1).coerceAtMost(total)
+}
+
 class GalleryViewModel(
     private val source: MediaSource,
     private val pageSize: Int = PAGE_SIZE,
     private val uploader: MediaUploader? = null,
+    private val remover: MediaRemover? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GalleryUiState())
@@ -84,8 +100,85 @@ class GalleryViewModel(
     private val _upload = MutableStateFlow<UploadUiState?>(null)
     val uploadState: StateFlow<UploadUiState?> = _upload.asStateFlow()
 
+    /** `null` = sem exclusão em andamento nem falha para mostrar. */
+    private val _delete = MutableStateFlow<DeleteUiState?>(null)
+    val deleteState: StateFlow<DeleteUiState?> = _delete.asStateFlow()
+
     private var job: Job? = null
     private var uploadJob: Job? = null
+    private var deleteJob: Job? = null
+
+    /** Marca/desmarca um item (toque longo ou toque durante a seleção). */
+    fun toggleSelection(filename: String) {
+        _state.update { current ->
+            if (current.items.none { it.filename == filename }) return@update current
+            val selected = if (filename in current.selected) current.selected - filename else current.selected + filename
+            current.copy(selected = selected)
+        }
+    }
+
+    fun clearSelection() {
+        _state.update { if (it.selected.isEmpty()) it else it.copy(selected = emptySet()) }
+    }
+
+    /** Apaga os itens marcados. A tela confirma com o usuário antes de chamar. */
+    fun deleteSelected() = delete(_state.value.selected.toList())
+
+    /**
+     * Apaga mídias do servidor (definitivo), uma de cada vez. Os apagados somem
+     * da tela na hora. Falhas gerais (token, rede, disco) interrompem o lote; os
+     * itens que não foram apagados continuam na tela e marcados, para tentar de novo.
+     */
+    fun delete(filenames: List<String>) {
+        val remover = remover ?: return
+        val config = _state.value.config ?: return
+        if (filenames.isEmpty() || !config.isConfigured || _delete.value?.running == true) return
+
+        val targets = _state.value.items.filter { it.filename in filenames }
+        if (targets.isEmpty()) return
+
+        _delete.value = DeleteUiState(running = true, total = targets.size)
+        deleteJob = viewModelScope.launch {
+            val notDeleted = LinkedHashSet<String>()
+            try {
+                for ((index, item) in targets.withIndex()) {
+                    when (val result = remover.delete(config, item)) {
+                        DeleteResult.Success -> {
+                            _delete.update { it?.copy(deleted = it.deleted + 1) }
+                            _state.update { current ->
+                                current.copy(
+                                    items = current.items.filterNot { it.filename == item.filename },
+                                    total = (current.total - 1).coerceAtLeast(0),
+                                    selected = current.selected - item.filename,
+                                )
+                            }
+                        }
+                        is DeleteResult.Failure -> {
+                            val error = result.reason.toGalleryError()
+                            _delete.update { it?.copy(failed = it.failed + 1, firstFailure = it.firstFailure ?: error) }
+                            notDeleted += item.filename
+                            if (error.stopsBatch) {
+                                // O que ficou sem tentar também não foi apagado.
+                                targets.drop(index + 1).forEach { notDeleted += it.filename }
+                                break
+                            }
+                        }
+                    }
+                }
+            } finally {
+                // Fica marcado só o que não foi apagado (também ao cancelar).
+                _state.update { it.copy(selected = it.selected.intersect(notDeleted)) }
+                val summary = _delete.value
+                // Tudo certo: os itens sumindo da tela já dizem isso, sem banner.
+                _delete.value = if (summary != null && summary.failed == 0) null else summary?.copy(running = false)
+            }
+        }
+    }
+
+    /** Fecha o aviso de falha da exclusão. */
+    fun dismissDelete() {
+        if (_delete.value?.running != true) _delete.value = null
+    }
 
     /**
      * Envia os arquivos escolhidos, um de cada vez (poupa banda e memória).
@@ -227,16 +320,25 @@ class GalleryViewModel(
             else -> false
         }
 
+    private val GalleryError.stopsBatch: Boolean
+        get() = when (this) {
+            GalleryError.Unauthorized, GalleryError.InvalidAddress,
+            GalleryError.Unreachable, GalleryError.StorageUnavailable -> true
+            else -> false
+        }
+
+    private fun ConnectionResult.toGalleryError(): GalleryError = when (this) {
+        ConnectionResult.Unauthorized -> GalleryError.Unauthorized
+        ConnectionResult.StorageUnavailable -> GalleryError.StorageUnavailable
+        ConnectionResult.Unreachable -> GalleryError.Unreachable
+        ConnectionResult.EmptyAddress, ConnectionResult.InvalidAddress -> GalleryError.InvalidAddress
+        is ConnectionResult.HttpError -> GalleryError.Http(httpCode)
+        is ConnectionResult.Success -> GalleryError.MalformedResponse
+    }
+
     private fun MediaListResult.toError(): GalleryError = when (this) {
         MediaListResult.MalformedResponse -> GalleryError.MalformedResponse
-        is MediaListResult.Failure -> when (val r = reason) {
-            ConnectionResult.Unauthorized -> GalleryError.Unauthorized
-            ConnectionResult.StorageUnavailable -> GalleryError.StorageUnavailable
-            ConnectionResult.Unreachable -> GalleryError.Unreachable
-            ConnectionResult.EmptyAddress, ConnectionResult.InvalidAddress -> GalleryError.InvalidAddress
-            is ConnectionResult.HttpError -> GalleryError.Http(r.httpCode)
-            is ConnectionResult.Success -> GalleryError.MalformedResponse
-        }
+        is MediaListResult.Failure -> reason.toGalleryError()
         is MediaListResult.Success -> GalleryError.MalformedResponse
     }
 
@@ -249,6 +351,7 @@ class GalleryViewModel(
             return GalleryViewModel(
                 source = RemoteMediaSource(container.serverPreferences),
                 uploader = container.mediaUploader,
+                remover = container.mediaRemover,
             ) as T
         }
     }

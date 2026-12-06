@@ -2,6 +2,9 @@ package com.luizfb.myapplication.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.luizfb.myapplication.backup.BackupPreferences
+import com.luizfb.myapplication.backup.BackupScheduler
+import com.luizfb.myapplication.backup.BackupSettings
 import com.luizfb.myapplication.data.GaugeScale
 import com.luizfb.myapplication.data.ServerPreferences
 import com.luizfb.myapplication.data.SpeedUnit
@@ -32,25 +35,32 @@ data class SettingsUiState(
     val serverUrl: String = "",
     val apiToken: String = "",
     val serverStatus: ServerStatus = ServerStatus.Idle,
+    val backup: BackupSettings = BackupSettings(),
+    /** O usuário recusou o acesso às fotos ao tentar ligar o backup. */
+    val backupPermissionDenied: Boolean = false,
 )
 
 class SettingsViewModel(
     private val userPreferences: UserPreferencesRepository,
     private val serverPreferences: ServerPreferences,
+    private val backupPreferences: BackupPreferences,
+    private val backupScheduler: BackupScheduler,
 ) : ViewModel() {
 
     private val language = MutableStateFlow(AppLanguageManager.current())
     private val serverUrl = MutableStateFlow("")
     private val apiToken = MutableStateFlow("")
     private val serverStatus = MutableStateFlow<ServerStatus>(ServerStatus.Idle)
+    private val backupPermissionDenied = MutableStateFlow(false)
 
     val uiState: StateFlow<SettingsUiState> = combine(
         userPreferences.settings,
         language,
         combine(serverUrl, apiToken, ::Pair),
         serverStatus,
-    ) { settings, language, (url, token), status ->
-        SettingsUiState(settings, language, url, token, status)
+        combine(backupPreferences.settings, backupPermissionDenied, ::Pair),
+    ) { settings, language, (url, token), status, (backup, denied) ->
+        SettingsUiState(settings, language, url, token, status, backup, denied)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {
@@ -105,6 +115,38 @@ class SettingsViewModel(
                 MurusApiClient.normalize(url)?.let { serverPreferences.saveServerUrl(it) }
                 serverPreferences.saveApiToken(token)
             }
+        }
+    }
+
+    /** Liga/desliga o backup. Ao ligar, a tela já deve ter obtido a permissão de mídia. */
+    fun setBackupEnabled(enabled: Boolean) {
+        backupPermissionDenied.value = false
+        viewModelScope.launch {
+            backupPreferences.setEnabled(enabled)
+            if (enabled) backupScheduler.schedule(backupPreferences.current().wifiOnly) else backupScheduler.cancel()
+        }
+    }
+
+    fun onBackupPermissionDenied() {
+        backupPermissionDenied.value = true
+    }
+
+    fun setBackupWifiOnly(value: Boolean) {
+        viewModelScope.launch {
+            backupPreferences.setWifiOnly(value)
+            // Reagenda para a nova regra de rede valer já.
+            if (backupPreferences.current().enabled) backupScheduler.schedule(value)
+        }
+    }
+
+    fun setBackupIncludeExisting(value: Boolean) {
+        viewModelScope.launch { backupPreferences.setIncludeExisting(value) }
+    }
+
+    fun backupNow() {
+        viewModelScope.launch {
+            val backup = backupPreferences.current()
+            if (backup.enabled) backupScheduler.runNow(backup.wifiOnly)
         }
     }
 

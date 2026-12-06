@@ -356,4 +356,36 @@
     <string name="gallery_upload_error_too_large">The file is larger than the server limit.</string>
     <string name="gallery_upload_error_rejected">The server rejected the file (its content does not match a supported format).</string>
     <string name="gallery_upload_error_rate_limited">Too many requests. Wait a moment and try again.</string>
+
+    <string name="settings_backup_title">Automatic backup</string>
+    <string name="settings_backup_desc">Sends the photos and videos from this phone to your MURUS server in the background.</string>
+    <string name="backup_enable">Back up automatically</string>
+    <string name="backup_wifi_only">Only on Wi-Fi</string>
+    <string name="backup_include_existing">Include what is already on this phone</string>
+    <string name="backup_include_existing_hint">Without this, only photos and videos added from now on are backed up.</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_status_never">No check has run yet.</string>
+    <string name="backup_status_last">Last check: %1$s · %2$d sent</string>
+    <string name="backup_permission_denied">Allow access to photos and videos to turn on the backup.</string>
+    <string name="backup_issue_address">Set the server address in the section above.</string>
+    <string name="backup_issue_http">The server returned an error. The backup will try again later.</string>
+    <string name="backup_issue_permission">Backup paused: access to photos and videos was removed.</string>
+    <string name="backup_notification_channel">Automatic backup</string>
+    <string name="backup_notification_title">Backing up to MURUS</string>
+    <string name="backup_notification_text">%1$d sent</string>
+
+    <string name="gallery_delete">Delete</string>
+    <string name="gallery_cancel">Cancel</string>
+    <string name="gallery_select">Select</string>
+    <plurals name="gallery_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="gallery_delete_title">
+        <item quantity="one">Delete %d item?</item>
+        <item quantity="other">Delete %d items?</item>
+    </plurals>
+    <string name="gallery_delete_message">The files will be permanently deleted from the MURUS server and cannot be recovered. Copies on this phone are not affected.</string>
+    <string name="gallery_delete_progress">Deleting %1$d of %2$d…</string>
+    <string name="gallery_delete_partial">%1$d deleted, %2$d failed.</string>
 </resources>
