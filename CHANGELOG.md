@@ -3,6 +3,18 @@
 Todas as mudanças relevantes do MURUS (as versões até 1.2.0 foram numeradas depois, a partir do histórico do git). O app segue [versionamento semântico](https://semver.org/lang/pt-BR/):
 `MAJOR.MINOR.PATCH`, definido em `app/build.gradle.kts` (`appVersionMajor`, `appVersionMinor`, `appVersionPatch`).
 
+## [Não lançado]
+
+### Adicionado
+- Servidor MURUS: campo "Token de acesso" nas configurações. O token é guardado criptografado (Android Keystore) e enviado como `Authorization: Bearer` em todas as chamadas, como exige o backend 0.2.0.
+- Cliente da API: modelo do novo formato de `GET /media/list` (`{ total, limit, offset, items }`) e função `listMedia` com paginação e filtro por tipo, base para a futura galeria.
+
+### Alterado
+- "Testar conexão" agora verifica `/health` e o token separadamente e informa token recusado ou disco de mídias indisponível.
+
+### Corrigido
+- Servidor MURUS: um novo teste feito mais de 5 s depois do anterior falhava como "servidor inacessível" (conexão ociosa já fechada pelo servidor).
+
 ## [1.3.0] - 2026-11-28
 
 ### Adicionado

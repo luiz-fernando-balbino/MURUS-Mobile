@@ -149,6 +149,12 @@
     <string name="server_error_empty">Introduce la dirección del servidor.</string>
     <string name="server_error_invalid">Dirección no válida. Usa el formato http://100.64.10.5:3000</string>
     <string name="server_error_http">El servidor respondió con el error HTTP %1$d.</string>
+    <string name="server_token_label">Token de acceso</string>
+    <string name="server_token_hint">El API_TOKEN del archivo .env del servidor.</string>
+    <string name="server_token_show">Mostrar</string>
+    <string name="server_token_hide">Ocultar</string>
+    <string name="server_error_unauthorized">El servidor rechazó el token de acceso. Comprueba que coincida con el API_TOKEN del servidor.</string>
+    <string name="server_warning_storage">Conectado, pero el almacenamiento de medios del servidor no está disponible (disco desmontado o sin permiso).</string>
     <string name="server_error_unreachable">No se pudo llegar al servidor. Comprueba que Tailscale esté activo en este dispositivo y en el servidor, y que la dirección sea correcta.</string>
     <string name="settings_version">Versión %1$s</string>
     <string name="settings_speedtest_provider">Prueba de velocidad proporcionada por Cloudflare (speed.cloudflare.com).</string>

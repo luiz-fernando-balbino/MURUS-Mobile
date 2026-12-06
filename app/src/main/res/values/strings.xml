@@ -161,6 +161,12 @@
     <string name="server_error_empty">Enter the server address.</string>
     <string name="server_error_invalid">Invalid address. Use the format http://100.64.10.5:3000</string>
     <string name="server_error_http">The server responded with HTTP error %1$d.</string>
+    <string name="server_token_label">Access token</string>
+    <string name="server_token_hint">The API_TOKEN from the server .env file.</string>
+    <string name="server_token_show">Show</string>
+    <string name="server_token_hide">Hide</string>
+    <string name="server_error_unauthorized">The server rejected the access token. Check that it matches the API_TOKEN on the server.</string>
+    <string name="server_warning_storage">Connected, but the server media storage is unavailable (disk not mounted or no permission).</string>
     <string name="server_error_unreachable">Could not reach the server. Make sure Tailscale is active on this device and on the server, and that the address is correct.</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_speedtest_provider">Speed test powered by Cloudflare (speed.cloudflare.com).</string>

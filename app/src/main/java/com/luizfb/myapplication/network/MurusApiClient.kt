@@ -5,6 +5,8 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
+import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -17,21 +19,28 @@ sealed interface ConnectionResult {
     data class Success(val httpCode: Int) : ConnectionResult
     data object EmptyAddress : ConnectionResult
     data object InvalidAddress : ConnectionResult
+    /** O servidor respondeu, mas recusou o token (ausente ou errado). */
+    data object Unauthorized : ConnectionResult
+    /** Servidor e token ok, mas o disco de mídias está indisponível (health "degraded"). */
+    data object StorageUnavailable : ConnectionResult
     data class HttpError(val httpCode: Int) : ConnectionResult
     data object Unreachable : ConnectionResult
 }
 
+/** Resultado de [MurusApiClient.listMedia]. */
+sealed interface MediaListResult {
+    data class Success(val page: MediaPage) : MediaListResult
+    data class Failure(val reason: ConnectionResult) : MediaListResult
+    /** O servidor respondeu 200, mas num formato que o app não entende. */
+    data object MalformedResponse : MediaListResult
+}
+
 /**
- * Cliente HTTP minimalista para o backend MURUS (NestJS).
+ * Cliente HTTP do backend MURUS (NestJS 0.2.0+).
  *
- * Nesta versão inicial o único objetivo é validar que o dispositivo
- * consegue alcançar a API através do túnel Tailscale, chamando a rota
- * de listagem de mídia (GET /media/list). O parsing completo do payload
- * fica para uma próxima etapa, quando a tela de galeria for implementada.
- *
- * Timeouts curtos fazem sentido aqui: a comunicação ocorre dentro de uma
- * rede privada (Tailscale), não pela internet pública, então uma resposta
- * lenta já é um bom indício de que o servidor está inacessível.
+ * Todas as rotas, exceto GET /health, exigem `Authorization: Bearer <token>`.
+ * A comunicação ocorre dentro da rede privada (Tailscale), por isso os
+ * timeouts são curtos: uma resposta lenta já indica servidor inacessível.
  */
 object MurusApiClient {
 
@@ -39,6 +48,11 @@ object MurusApiClient {
         HttpClients.base.newBuilder()
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)
+            // O Node fecha conexões ociosas após 5 s (keepAliveTimeout). Sem
+            // isto, a próxima chamada reaproveitaria uma conexão já fechada e
+            // falharia como "servidor inacessível". O OkHttp só repete em
+            // falhas de conexão (antes de receber resposta), nunca após um erro HTTP.
+            .retryOnConnectionFailure(true)
             .build()
     }
 
@@ -50,29 +64,99 @@ object MurusApiClient {
     }
 
     /**
-     * Testa a conexão com o servidor chamando GET {baseUrl}/media/list.
-     *
-     * @param baseUrl endereço completo do servidor, ex.: "http://100.64.10.5:3000"
+     * Cria uma requisição autenticada para uma rota do servidor. Use também
+     * para baixar arquivos: `authorizedRequest(base, item.url, token)`.
      */
-    suspend fun testConnection(baseUrl: String): ConnectionResult = withContext(Dispatchers.IO) {
-        if (baseUrl.isBlank()) return@withContext ConnectionResult.EmptyAddress
-        val normalizedUrl = normalize(baseUrl) ?: return@withContext ConnectionResult.InvalidAddress
-
-        val request = Request.Builder()
-            .url("$normalizedUrl/media/list")
+    fun authorizedRequest(normalizedBaseUrl: String, path: String, token: String): Request =
+        Request.Builder()
+            .url(normalizedBaseUrl + path)
+            .apply { if (token.isNotBlank()) header("Authorization", "Bearer ${token.trim()}") }
             .get()
             .build()
 
+    /**
+     * Testa servidor e token:
+     * 1. GET /health (público): o servidor está no ar e o disco montado?
+     * 2. GET /media/list?limit=1 com o token: o token é aceito?
+     *
+     * @param baseUrl endereço completo do servidor, ex.: "http://100.64.10.5:3000"
+     */
+    suspend fun testConnection(baseUrl: String, token: String): ConnectionResult =
+        withContext(Dispatchers.IO) {
+            if (baseUrl.isBlank()) return@withContext ConnectionResult.EmptyAddress
+            val base = normalize(baseUrl) ?: return@withContext ConnectionResult.InvalidAddress
+
+            try {
+                val storageOk = client.newCall(Request.Builder().url("$base/health").get().build())
+                    .execute()
+                    .use { response ->
+                        if (!response.isSuccessful) {
+                            return@withContext ConnectionResult.HttpError(response.code)
+                        }
+                        readStorageOk(response)
+                    }
+
+                client.newCall(authorizedRequest(base, "/media/list?limit=1", token))
+                    .execute()
+                    .use { response ->
+                        when {
+                            response.code == 401 -> ConnectionResult.Unauthorized
+                            !response.isSuccessful -> ConnectionResult.HttpError(response.code)
+                            !storageOk -> ConnectionResult.StorageUnavailable
+                            else -> ConnectionResult.Success(response.code)
+                        }
+                    }
+            } catch (_: IOException) {
+                ConnectionResult.Unreachable
+            }
+        }
+
+    /**
+     * Lista as mídias, mais recentes primeiro (GET /media/list).
+     *
+     * @param limit itens por página (o servidor aceita até 500)
+     * @param type filtra por tipo; `null` traz imagens e vídeos
+     */
+    suspend fun listMedia(
+        baseUrl: String,
+        token: String,
+        limit: Int = DEFAULT_PAGE_SIZE,
+        offset: Int = 0,
+        type: MediaType? = null,
+    ): MediaListResult = withContext(Dispatchers.IO) {
+        if (baseUrl.isBlank()) return@withContext MediaListResult.Failure(ConnectionResult.EmptyAddress)
+        val base = normalize(baseUrl)
+            ?: return@withContext MediaListResult.Failure(ConnectionResult.InvalidAddress)
+
+        val query = buildString {
+            append("/media/list?limit=").append(limit.coerceIn(1, MAX_PAGE_SIZE))
+            append("&offset=").append(offset.coerceAtLeast(0))
+            if (type != null) append("&type=").append(type.apiValue)
+        }
+
         try {
-            client.newCall(request).execute().use { response ->
-                if (response.isSuccessful) {
-                    ConnectionResult.Success(response.code)
-                } else {
-                    ConnectionResult.HttpError(response.code)
+            client.newCall(authorizedRequest(base, query, token)).execute().use { response ->
+                when {
+                    response.code == 401 -> MediaListResult.Failure(ConnectionResult.Unauthorized)
+                    response.code == 503 -> MediaListResult.Failure(ConnectionResult.StorageUnavailable)
+                    !response.isSuccessful -> MediaListResult.Failure(ConnectionResult.HttpError(response.code))
+                    else -> try {
+                        MediaListResult.Success(MediaJson.parsePage(response.body.string()))
+                    } catch (_: MalformedMediaResponse) {
+                        MediaListResult.MalformedResponse
+                    }
                 }
             }
         } catch (_: IOException) {
-            ConnectionResult.Unreachable
+            MediaListResult.Failure(ConnectionResult.Unreachable)
         }
     }
+
+    /** Lê `{"storage":"ok"}` do /health; na dúvida, considera o disco disponível. */
+    private fun readStorageOk(response: Response): Boolean = runCatching {
+        JSONObject(response.body.string()).optString("storage", "ok") == "ok"
+    }.getOrDefault(true)
+
+    const val DEFAULT_PAGE_SIZE = 100
+    const val MAX_PAGE_SIZE = 500
 }

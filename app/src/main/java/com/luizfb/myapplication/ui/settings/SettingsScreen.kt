@@ -28,6 +28,12 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +83,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, contentPadding: PaddingValues) 
         onUnit = viewModel::setSpeedUnit,
         onScale = viewModel::setGaugeScale,
         onServerUrlChange = viewModel::onServerUrlChange,
+        onApiTokenChange = viewModel::onApiTokenChange,
         onTestServer = viewModel::testServer,
     )
 }
@@ -89,6 +96,7 @@ private fun SettingsScreenContent(
     onUnit: (SpeedUnit) -> Unit,
     onScale: (GaugeScale) -> Unit,
     onServerUrlChange: (String) -> Unit,
+    onApiTokenChange: (String) -> Unit,
     onTestServer: () -> Unit,
 ) {
     Column(
@@ -154,7 +162,7 @@ private fun SettingsScreenContent(
             description = R.string.settings_server_desc,
             iconRes = MurusIcons.SettingsServer,
         ) {
-            ServerSection(state, onServerUrlChange, onTestServer)
+            ServerSection(state, onServerUrlChange, onApiTokenChange, onTestServer)
         }
 
         Column(
@@ -281,7 +289,12 @@ private fun <T> SegmentedOptions(
 }
 
 @Composable
-private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit, onTest: () -> Unit) {
+private fun ServerSection(
+    state: SettingsUiState,
+    onUrlChange: (String) -> Unit,
+    onTokenChange: (String) -> Unit,
+    onTest: () -> Unit,
+) {
     OutlinedTextField(
         value = state.serverUrl,
         onValueChange = onUrlChange,
@@ -292,6 +305,40 @@ private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit,
         shape = RoundedCornerShape(16.dp),
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Uri,
+            imeAction = ImeAction.Done,
+            autoCorrectEnabled = false,
+        ),
+        keyboardActions = KeyboardActions(onDone = { onTest() }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MurusCyan,
+            unfocusedBorderColor = HairlineStrong,
+            focusedLabelColor = MurusCyan,
+            cursorColor = MurusCyan,
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    var tokenVisible by rememberSaveable { mutableStateOf(false) }
+    OutlinedTextField(
+        value = state.apiToken,
+        onValueChange = onTokenChange,
+        label = { Text(stringResource(R.string.server_token_label)) },
+        supportingText = { Text(stringResource(R.string.server_token_hint)) },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        visualTransformation = if (tokenVisible) VisualTransformation.None else PasswordVisualTransformation(),
+        trailingIcon = {
+            TextButton(onClick = { tokenVisible = !tokenVisible }) {
+                Text(
+                    stringResource(if (tokenVisible) R.string.server_token_hide else R.string.server_token_show),
+                    color = MurusCyan,
+                )
+            }
+        },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
             imeAction = ImeAction.Done,
             autoCorrectEnabled = false,
         ),
@@ -325,6 +372,8 @@ private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit,
             is ConnectionResult.Success -> stringResource(R.string.server_success, result.httpCode) to MurusCyan
             ConnectionResult.EmptyAddress -> stringResource(R.string.server_error_empty) to StatusBad
             ConnectionResult.InvalidAddress -> stringResource(R.string.server_error_invalid) to StatusBad
+            ConnectionResult.Unauthorized -> stringResource(R.string.server_error_unauthorized) to StatusBad
+            ConnectionResult.StorageUnavailable -> stringResource(R.string.server_warning_storage) to StatusBad
             is ConnectionResult.HttpError -> stringResource(R.string.server_error_http, result.httpCode) to StatusBad
             ConnectionResult.Unreachable -> stringResource(R.string.server_error_unreachable) to StatusBad
         }
@@ -344,6 +393,7 @@ private fun SettingsScreenPreview() {
                 onUnit = {},
                 onScale = {},
                 onServerUrlChange = {},
+                onApiTokenChange = {},
                 onTestServer = {},
             )
         }
